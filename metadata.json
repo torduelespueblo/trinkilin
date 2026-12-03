@@ -1,0 +1,7 @@
+{
+  "name": "Peña Trinkilin",
+  "description": "Aplicación oficial de la Peña Trinkilin",
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
