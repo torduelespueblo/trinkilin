@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>Peña Trinkilin</title>
+    <link rel="icon" type="image/png" href="Sello Trinkilin BLANCO.png">
+    <link rel="manifest" href="manifest.json">
+    
+    <script>
+        window.addEventListener('error', function(event) { alert("❌ ERROR CRÍTICO EN APP:\n" + event.message + "\nLínea: " + event.lineno); });
+        window.addEventListener('unhandledrejection', function(event) { alert("❌ ERROR DE CONEXIÓN O FIREBASE:\n" + (event.reason.message || event.reason)); });
+    </script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        if ('serviceWorker' in navigator) { navigator.serviceWorker.register('firebase-messaging-sw.js').catch(err => console.log('SW falló:', err)); }
+    </script>
+
+    <style>
+        :root { 
+            --primary: #2b6cb0; 
+            --bg: #f7fafc; 
+            --card: #ffffff; 
+            --text: #1a202c; 
+            --text-muted: #4a5568; 
+            --border: #e2e8f0; 
+            --success: #48bb78; 
+            --danger: #e53e3e; 
+            --warning: #ecc94b; 
+        }
+        
+        .dark-mode { 
+            --bg: #1a202c; 
+            --card: #2d3748; 
+            --text: #f7fafc; 
+            --text-muted: #cbd5e1; 
+            --border: #4a5568; 
+            --primary: #63b3ed; 
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: var(--bg); 
+            color: var(--text); 
+            margin: 0; 
+            padding-bottom: 80px; 
+            overflow-x: hidden; 
+            transition: background 0.3s, color 0.3s; 
+        }
+        
+        body::before { 
+            content: ""; 
+            position: fixed; 
+            top: 0; left: 0; width: 100vw; height: 100vh; 
+            background: url('Sello Trinkilin NEGRO.png') center/150vw no-repeat; 
+            opacity: 0.03; z-index: -1; pointer-events: none; 
+        }
+        
+        .dark-mode body::before {
+            background: url('Sello Trinkilin BLANCO.png') center/150vw no-repeat; 
+            opacity: 0.02;
+        }
+
+        [v-cloak] { display: none !important; }
+        
+        /* 🔥 ANIMACIONES FLUIDAS DE NAVEGACIÓN */
+        section {
+            animation: fadeInSlide 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        @keyframes fadeInSlide {
+            0% { opacity: 0; transform: translateY(15px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        
+        .swal2-container { z-index: 9999 !important; }
+        .swal2-cancel-dark-text { color: #4a5568 !important; }
+        
+        .skeleton { background: linear-gradient(110deg, var(--border) 8%, var(--bg) 18%, var(--border) 33%); background-size: 200% 100%; animation: 1.5s shine linear infinite; }
+        @keyframes shine { to { background-position-x: -200%; } }
+        .skeleton-card { background: var(--card); border-radius: 16px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); height: 250px; }
+        
+        .header { background: var(--card); color: var(--text); padding: 15px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border-bottom: 1px solid var(--border); transition: 0.3s; }
+        .logo-container { height: 35px; width: 35px; display: flex; justify-content: center; align-items: center; background: var(--primary); border-radius: 50%; padding: 4px; }
+        .logo-img { height: 100%; width: auto; object-fit: contain; }
+        .container { max-width: 600px; margin: 0 auto; padding: 15px; }
+        
+        .card { background: var(--card); border-radius: 16px; overflow: hidden; margin-bottom: 20px; border: 1px solid var(--border); box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: 0.3s; }
+        .hero-img { width: 100%; height: 200px; object-fit: contain; background-color: var(--border); }
+        
+        .btn { padding: 12px 20px; border-radius: 12px; border: none; font-weight: 700; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; justify-content: center; width: 100%; font-size: 1rem; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-warning { background: var(--warning); color: #1a202c; }
+        .btn-ghost { background: transparent; color: var(--primary); border: 1px solid var(--border); }
+        .btn-sm { padding: 8px 12px; font-size: 0.85rem; width: auto; }
+        .btn:disabled { opacity: 0.7; cursor: not-allowed; }
+        
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 800; background: var(--bg); color: var(--primary); border: 1px solid var(--border); }
+        .form-group { margin-bottom: 15px; }
+        .form-control { width: 100%; padding: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 10px; font-size: 1rem; box-sizing: border-box; }
+        
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: flex; align-items: flex-end; justify-content: center; z-index: 2000; }
+        .modal-content { background: var(--card); color: var(--text); width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; border-radius: 24px 24px 0 0; padding: 25px; box-sizing: border-box; }
+        
+        .switch { position: relative; display: inline-block; width: 50px; height: 26px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #63b3ed; }
+        input:checked + .slider:before { transform: translateX(24px); }
+
+        /* ======================================================= */
+        /* 📦 MÓDULO: ESTILOS DE GALERÍA Y VISOR                     */
+        /* ======================================================= */
+        .hero-historic { position: relative; border-radius: 16px; overflow: hidden; margin-bottom: 25px; color: white; padding: 40px 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); background: linear-gradient(135deg, #1e293b, #0f172a); text-align: center; border: 1px solid #334155; }
+        .hero-historic::before { content: ""; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: url('Sello Trinkilin BLANCO.png') center/100px repeat; opacity: 0.04; z-index: 0; transform: rotate(-15deg); }
+        .hero-historic-content { position: relative; z-index: 2; }
+        
+        .season-title { font-size: 1.4rem; margin: 25px 0 15px; color: var(--primary); border-bottom: 2px solid var(--border); padding-bottom: 5px; font-weight: 900; }
+        
+        .album-mosaic { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .album-card { background: var(--card); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 4px 6px rgba(0,0,0,0.05); cursor: pointer; display: flex; flex-direction: column; transition: transform 0.2s; position: relative;}
+        .album-card:active { transform: scale(0.98); }
+        .album-cover { width: 100%; height: 130px; object-fit: cover; background: var(--bg); transition: 0.3s; }
+        .album-card:hover .album-cover { transform: scale(1.05); }
+        .album-title { padding: 12px 10px; font-weight: 800; font-size: 0.95rem; text-align: center; flex: 1; display: flex; align-items: center; justify-content: center; line-height: 1.2; color: var(--text); background: var(--card); z-index: 2;}
+        .album-card.featured { grid-column: span 2; }
+        .album-card.featured .album-cover { height: 180px; }
+        .album-card.featured .album-title { font-size: 1.1rem; padding: 15px; }
+
+        .masonry-item { position: relative; border-radius: 8px; overflow: hidden; background: #000; cursor: pointer; }
+        .masonry-item img { width: 100%; display: block; }
+        
+        .fs-modal { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 3000; display: flex; flex-direction: column; }
+        .fs-header { display: flex; justify-content: space-between; align-items: center; padding: 20px; color: white; background: linear-gradient(rgba(0,0,0,0.8), transparent); position: absolute; top:0; width: 100%; box-sizing: border-box; z-index: 4000 !important; pointer-events: auto; }
+        
+        .fs-img-container { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; position: relative; transition: margin-bottom 0.3s; margin-top: 60px;}
+        .fs-img { max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: center; will-change: transform; }
+        
+        .nav-arrow { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.15) !important; color: rgba(255,255,255,0.7) !important; border: none; font-size: 1.2rem !important; padding: 10px 15px !important; border-radius: 8px !important; cursor: pointer; z-index: 3020; transition: 0.3s; backdrop-filter: blur(2px); }
+        .nav-arrow:hover, .nav-arrow:active { background: rgba(0,0,0,0.4) !important; color: white !important; }
+        .left-arrow { left: 10px; }
+        .right-arrow { right: 10px; }
+
+        .fs-footer { padding: 25px 20px; box-sizing: border-box; background: linear-gradient(transparent, rgba(0,0,0,0.9)); color: white; text-align: center; z-index: 3010; display: flex; flex-direction: column; align-items: center; gap: 15px; position: absolute; bottom: 0; width: 100%; pointer-events: none; }
+        .fs-footer > * { pointer-events: auto; }
+        
+        .chat-bar { background: #1e293b; padding: 15px; box-sizing: border-box; display: flex; gap: 10px; z-index: 3020; border-top: 1px solid #334155; align-items: center; position: absolute; bottom: 0; width: 100%; }
+
+        .fab-btn { position: fixed; bottom: 90px; right: 20px; width: 60px; height: 60px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; box-shadow: 0 4px 15px rgba(43,108,176,0.4); cursor: pointer; z-index: 900; transition: transform 0.2s; }
+        .fab-btn:active { transform: scale(0.9); }
+        
+        /* ======================================================= */
+        /* 📦 MÓDULO: ESTILOS DE INFO Y EXTRAS                       */
+        /* ======================================================= */
+        .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-top: 15px; }
+        .info-card { background: var(--card); border-radius: 16px; padding: 25px 15px; text-align: center; text-decoration: none; color: inherit; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 120px; cursor: pointer; transition: transform 0.2s;}
+        .info-card:active { transform: scale(0.98); }
+        .info-card i { font-size: 2.2rem; margin-bottom: 12px; color: var(--primary); }
+        .info-card span { font-weight: 700; font-size: 0.9rem; margin-bottom: 4px; }
+        .timeline { border-left: 3px solid var(--border); margin-left: 10px; padding-left: 20px; position: relative; }
+        .timeline-item { margin-bottom: 20px; position: relative; }
+        .timeline-item::before { content: ""; position: absolute; left: -28px; top: 0; width: 12px; height: 12px; background: var(--primary); border-radius: 50%; box-shadow: 0 0 0 4px var(--bg); }
+        .timeline-time { display: inline-block; background: var(--bg); color: var(--primary); font-weight: 800; font-size: 0.8rem; padding: 4px 10px; border-radius: 20px; margin-bottom: 5px; border: 1px solid var(--border); }
+        .install-banner { background: var(--primary); color: white; padding: 15px; border-radius: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .ticker-wrap { background: var(--bg); color: var(--text); padding: 12px 15px; border-radius: 12px; margin-bottom: 20px; display: flex; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border: 1px solid var(--border); }
+        .ticker-icon { margin-right: 15px; color: var(--primary); font-size: 1.2rem; z-index: 2; }
+        .ticker-content { overflow: hidden; width: 100%; position: relative; white-space: nowrap; }
+        .ticker-text { display: inline-block; padding-left: 100%; animation: ticker 15s linear infinite; font-weight: 600; font-size: 0.95rem; }
+        @keyframes ticker { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-100%, 0, 0); } }
+        
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--card); display: flex; justify-content: space-around; border-top: 1px solid var(--border); padding: 10px 0 15px 0; z-index: 1000; transition: 0.3s; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-muted); cursor: pointer; flex: 1; font-size: 0.75rem; font-weight: 600; position: relative; }
+        .nav-item i { font-size: 1.4rem; transition: 0.2s; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item.active i { transform: scale(1.1); }
+
+        /* ======================================================= */
+        /* 📦 MÓDULO: ESTILOS DE ENCUESTAS Y CANCIONERO            */
+        /* ======================================================= */
+        .song-card { background: var(--card); border-radius: 16px; padding: 20px; margin-bottom: 20px; border: 1px solid var(--border); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .song-lyrics { font-size: 1rem; line-height: 1.6; color: var(--text); }
+        .poll-question { background: var(--bg); padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid var(--border); }
+        .poll-option { display: flex; align-items: center; gap: 10px; padding: 10px; background: var(--card); border-radius: 8px; margin-bottom: 8px; border: 1px solid var(--border); cursor: pointer; font-weight: 500; }
+
+        /* ======================================================= */
+        /* 📦 MÓDULO: ACCESIBILIDAD (TEXTO GRANDE XXL)               */
+        /* ======================================================= */
+        .large-text-mode p, 
+        .large-text-mode .song-lyrics, 
+        .large-text-mode .ticker-text, 
+        .large-text-mode .album-title,
+        .large-text-mode .form-control {
+            font-size: 1.15rem !important;
+            line-height: 1.6 !important;
+        }
+        .large-text-mode .info-card span {
+            font-size: 1.1rem !important;
+        }
+        .large-text-mode h2 {
+            font-size: 1.6rem !important;
+        }
+        .large-text-mode h3 {
+            font-size: 1.4rem !important;
+        }
+    </style>
+</head>
+<body :class="{'dark-mode': darkMode, 'large-text-mode': largeTextMode}" id="body-app">
+<div id="app" v-cloak>
+    
+    <header class="header">
+        <div class="logo-container"><img src="Sello Trinkilin BLANCO.png" class="logo-img" alt="Logo"></div>
+        <div style="font-weight: 800; font-size: 1.2rem; letter-spacing: -0.5px;">Peña Trinkilin</div>
+        <div class="logo-container" style="background: transparent"><img src="Sello Trinkilin BLANCO.png" class="logo-img" :style="{filter: darkMode ? 'brightness(0) invert(1)' : 'brightness(0) invert(0.2)'}" alt="Logo"></div>
+    </header>
+
+    <main class="container">
+        
+        <div v-if="showInstallPrompt" class="install-banner">
+            <div>
+                <strong style="display:block; margin-bottom:4px;">¡Instala la App Oficial!</strong>
+                <span style="font-size:0.8rem; opacity:0.9;">Para no perderte nada.</span>
+            </div>
+            <button @click="instalarPWA" class="btn" style="background:white; color:var(--primary); width:auto; padding:8px 15px;">Instalar</button>
+        </div>
+
+        <div v-if="loading"><div v-for="n in 3" :key="'sk'+n" class="skeleton-card"><div class="skeleton" style="height:200px; border-radius:16px 16px 0 0;"></div></div></div>
+
+        <!-- ==================== [ MÓDULO TICKER DINÁMICO POR PESTAÑA ] ==================== -->
+        <div v-if="tickerActivo && !subVista" class="ticker-wrap">
+            <div class="ticker-icon"><i class="fas fa-info-circle"></i></div>
+            <div class="ticker-content"><div class="ticker-text">{{ textoTickerActivo }}</div></div>
+        </div>
+        <!-- ================================================================================= -->
+
+        <section v-if="tab === 'inicio' && !subVista && !loading">
+            <!-- ==================== [ MÓDULO CAMPAÑA DINÁMICA ] ==================== -->
+            <div v-if="config.campana && config.campana.activa" class="card" style="background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; padding: 20px; margin-bottom: 20px; display: flex; align-items: center; gap: 15px; cursor: pointer; box-shadow: 0 10px 15px rgba(16, 185, 129, 0.3); transition: transform 0.2s;" @click="abrirEnlaceWeb(config.campana.url)" onmousedown="this.style.transform='scale(0.98)'" onmouseup="this.style.transform='scale(1)'" onmouseleave="this.style.transform='scale(1)'">
+                <div style="background: rgba(255,255,255,0.2); width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; backdrop-filter: blur(4px); box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                    <i class="fas fa-bullhorn" style="font-size: 2rem; color: white;"></i>
+                </div>
+                <div style="flex: 1;">
+                    <h3 style="margin: 0 0 5px 0; font-size: 1.25rem; text-shadow: 0 1px 2px rgba(0,0,0,0.2);">{{ config.campana.titulo }}</h3>
+                    <p style="margin: 0; font-size: 0.9rem; opacity: 0.9; line-height: 1.3;">{{ config.campana.subtitulo }}</p>
+                </div>
+                <i class="fas fa-external-link-alt" style="font-size: 1.2rem; opacity: 0.8;"></i>
+            </div>
+            <!-- ======================================================================= -->
+
+            <div v-if="eventosOrdenados.length === 0" style="text-align:center; padding:40px 20px; color:var(--text-muted);">
+                <i class="fas fa-calendar-times fa-3x" style="margin-bottom:15px; opacity:0.5;"></i>
+                <p>No hay eventos disponibles en este momento.</p>
+            </div>
+            
+            <div v-for="ev in eventosOrdenados" :key="ev.id" class="card">
+                <div style="position:relative;">
+                    <img v-if="ev.imagen" :src="ev.imagen" class="hero-img" alt="Cartel">
+                    <div v-else class="hero-img" style="display:flex; align-items:center; justify-content:center;">
+                        <i class="fas fa-image fa-3x" style="color:var(--text-muted); opacity: 0.3;"></i>
+                    </div>
+                    <span class="badge" style="position:absolute; top:15px; left:15px; backdrop-filter:blur(4px); box-shadow:0 2px 4px rgba(0,0,0,0.1);"><i class="fas fa-tag"></i> {{ ev.tipo_evento || 'Evento' }}</span>
+                </div>
+                <div style="padding: 20px;">
+                    <h2 style="margin: 0 0 10px 0; font-size: 1.4rem;">{{ ev.titulo }}</h2>
+                    <div style="display:flex; gap:15px; margin-bottom:15px; color:var(--text-muted); font-size:0.9rem;">
+                        <div v-if="ev.fecha"><i class="fas fa-calendar-day" style="color:var(--primary)"></i> {{ formatearFechaCorta(ev.fecha) }}</div>
+                        <div v-if="ev.hora"><i class="far fa-clock" style="color:var(--primary)"></i> {{ ev.hora }}</div>
+                    </div>
+                    <p v-if="ev.descripcion" style="color:var(--text-muted); font-size:0.95rem; line-height:1.5; margin-bottom:15px; white-space: pre-line;">{{ ev.descripcion }}</p>
+                    
+                    <div v-if="ev.requiere_inscripcion !== false" style="background:var(--bg); border: 1px solid var(--border); border-radius:12px; padding:15px; margin-bottom:20px;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                            <span style="font-weight:700; color:var(--text-muted);"><i class="fas fa-ticket-alt"></i> Tarifa</span>
+                            <span v-if="ev.tipo_tarifa==='gratis'" style="font-weight:800; color:var(--success);">GRATIS</span>
+                            <span v-else-if="ev.tipo_tarifa==='unica'" style="font-weight:800; color:var(--primary);">{{ev.precio_general}}€</span>
+                            <span v-else style="font-weight:800; color:var(--primary); text-align:right; font-size:0.85rem;">Soc: {{ev.precio_socio}}€ | No Soc: {{ev.precio_no_socio}}€</span>
+                        </div>
+                        
+                        <div v-if="!ev.sin_limite || ev.evento_plazas_por_determinar">
+                            <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:700; margin-bottom:5px; color:var(--text-muted);">
+                                <span>Aforo Disponible</span>
+                                <span v-if="ev.evento_plazas_por_determinar">Por determinar ⏳</span>
+                                <span v-else>{{ getPlazasRestantes(ev) }} / {{ ev.plazas_max }}</span>
+                            </div>
+                            <div v-if="!ev.evento_plazas_por_determinar" style="height:8px; background:var(--border); border-radius:4px; overflow:hidden;">
+                                <div :style="{width: ((ev.plazas_max - getPlazasRestantes(ev)) / ev.plazas_max * 100) + '%', background: getColorAforo(ev), height: '100%'}"></div>
+                            </div>
+                        </div>
+
+                        <div v-if="ev.solo_individual" style="margin-top: 10px; color: #d97706; background: #fef3c7; padding: 6px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; text-align: center; border: 1px solid #fde68a;">
+                            <i class="fas fa-user"></i> Solo permite inscripción individual
+                        </div>
+
+                        <div v-if="ev.inscripcion_inicio || ev.inscripcion_fin" style="margin-top:10px; font-size:0.75rem; color:var(--text-muted); text-align:center; font-weight:bold;">
+                            <span v-if="ev.inscripcion_inicio && ev.inscripcion_fin">Inscripciones del {{formatearSoloDia(ev.inscripcion_inicio)}} al {{formatearSoloDia(ev.inscripcion_fin)}}</span>
+                            <span v-else-if="ev.inscripcion_inicio">Apertura de inscripciones: {{formatearSoloDia(ev.inscripcion_inicio)}}</span>
+                            <span v-else>Fecha límite para apuntarse: {{formatearSoloDia(ev.inscripcion_fin)}}</span>
+                        </div>
+                    </div>
+                    
+                    <template v-if="ev.requiere_inscripcion !== false">
+                        <button v-if="!estaAbierto(ev)" disabled class="btn" style="background:var(--border); color:var(--text-muted);"><i class="fas fa-lock"></i> Próximamente</button>
+                        <button v-else-if="estaCerrado(ev)" disabled class="btn" style="background:var(--danger); color:white;"><i class="fas fa-times-circle"></i> Plazo Cerrado</button>
+                        <button v-else-if="getPlazasRestantes(ev) <= 0 && !ev.sin_limite && !ev.evento_plazas_por_determinar" @click="abrirInscripcion(ev)" class="btn btn-warning"><i class="fas fa-list-ol"></i> Lista de Espera</button>
+                        <button v-else @click="abrirInscripcion(ev)" class="btn btn-primary"><i class="fas fa-pen-nib"></i> ¡Apuntarse!</button>
+                    </template>
+                    <div v-else style="background: var(--bg); color: var(--success); padding: 15px; border-radius: 12px; text-align: center; font-weight: bold; border: 1px solid var(--border);">
+                        <i class="fas fa-door-open fa-lg" style="margin-bottom: 5px; display: block;"></i> Acceso Libre (No requiere reserva)
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section v-if="tab === 'fiestas' && !subVista && !loading">
+            <div v-if="!config.fiestas_activas" style="text-align: center; padding: 40px 20px;">
+                <i class="fas fa-rocket fa-4x" style="color: var(--primary); margin-bottom: 20px; animation: bounce 2s infinite;"></i>
+                <h2>Fiestas San Roque 2026</h2>
+                <p style="color: var(--text-muted); font-size: 1.1rem; font-style: italic;">"{{ fraseHype }}"</p>
+                <p style="margin-top: 20px; font-weight: bold; color: var(--primary);">Próximamente publicaremos el programa oficial.</p>
+            </div>
+            <div v-else>
+                <div style="background: linear-gradient(135deg, #f6ad55, #ed8936); border-radius: 16px; padding: 20px; color: white; margin-bottom: 20px; text-align: center; box-shadow: 0 4px 10px rgba(237, 137, 54, 0.3);">
+                    <h2 style="margin: 0; font-size: 1.8rem; text-shadow: 1px 1px 2px rgba(0,0,0,0.2);">San Roque 2026</h2>
+                    <p style="margin: 5px 0 0 0; font-weight: 600; opacity: 0.9;">Programa Oficial</p>
+                </div>
+                
+                <div style="display: flex; gap: 10px; overflow-x: auto; padding-bottom: 15px; margin-bottom: 10px; scrollbar-width: none;">
+                    <div v-for="dia in diasPrograma" :key="dia" @click="diaFiltro = dia" :style="{ background: diaFiltro === dia ? 'var(--primary)' : 'var(--card)', color: diaFiltro === dia ? 'white' : 'var(--text-muted)', border: '1px solid ' + (diaFiltro === dia ? 'var(--primary)' : 'var(--border)'), padding: '10px 20px', borderRadius: '12px', fontWeight: '800', cursor: 'pointer', whiteSpace: 'nowrap', textAlign: 'center', minWidth: '80px', transition: '0.2s', boxShadow: diaFiltro === dia ? '0 4px 6px rgba(43,108,176,0.2)' : 'none' }">
+                        <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.9;">{{ obtenerNombreDia(dia) }}</div>
+                        <div style="font-size: 1.3rem;">{{ obtenerNumeroDia(dia) }}</div>
+                    </div>
+                </div>
+
+                <div class="timeline">
+                    <div v-for="acto in programaFiltrado" :key="acto.id" class="timeline-item">
+                        <span class="timeline-time">{{ acto.hora }}</span>
+                        <div class="card" style="margin-bottom: 0; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+                            <div style="padding: 15px;">
+                                <h4 style="margin: 0 0 5px 0; font-size: 1.1rem;">{{ acto.titulo }}</h4>
+                                <p style="margin: 0; font-size: 0.9rem; color: var(--text-muted); line-height: 1.4;">{{ acto.descripcion }}</p>
+                                <button v-if="acto.id_evento_vinculado" @click="abrirDesdePrograma(acto.id_evento_vinculado)" class="btn btn-primary btn-sm" style="margin-top: 12px; width: 100%; border-radius: 8px;"><i class="fas fa-ticket-alt"></i> ¡Apuntarse Aquí!</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div v-if="programaFiltrado.length === 0" style="color: var(--text-muted); font-style: italic; padding: 20px 0;">No hay actos programados para este día.</div>
+                </div>
+            </div>
+        </section>
+
+        <section v-if="tab === 'galeria' && !subVista && !loading">
+            <div v-if="!config.galeria_activa" style="background: #fffbeb; color: #b45309; padding: 15px; border-radius: 12px; margin-bottom: 20px; font-size: 0.9rem; border: 1px solid #fde68a;">
+                <strong><i class="fas fa-user-shield fa-lg" style="margin-bottom: 10px; display: block;"></i> MODO ADMINISTRADOR ACTIVO</strong>
+                Estás viendo esta pestaña porque tu email es la Llave Maestra. El resto no puede ver esto todavía.
+            </div>
+
+            <div v-if="!config.globalUploadsSuspended" style="background: #e0f2fe; color: #0369a1; padding: 15px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #bae6fd; font-size: 0.95rem; line-height: 1.5; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                <strong style="display: block; font-size: 1.1rem; margin-bottom: 5px; color: #0284c7;"><i class="fas fa-images"></i> Archivo Vivo de Tordueles</strong>
+                Ayúdanos a hacer más grande este museo: sube tus propias fotos con el botón <b>(+)</b> y ayúdanos a identificar a las personas y los años de las fotos del archivo usando el botón <b>💡 Aportar info</b> que verás al abrir cada imagen.
+            </div>
+
+            <div v-if="Object.keys(albumesAgrupados).length === 0" style="text-align:center; padding:40px 20px; color:var(--text-muted);">
+                <i class="fas fa-images fa-3x" style="margin-bottom:15px; opacity:0.5;"></i><p>El museo virtual está vacío.</p>
+            </div>
+
+            <div v-for="(grupo, sId) in albumesAgrupados" :key="sId">
+                
+                <div v-if="grupo.titulo === 'Archivo Histórico'" class="hero-historic" 
+                     :style="{ background: grupo.coverUrl ? 'linear-gradient(135deg, rgba(30,41,59,0.85), rgba(15,23,42,0.95)), url(' + grupo.coverUrl + ') center/cover' : 'linear-gradient(135deg, #1e293b, #0f172a)' }">
+                    <div class="hero-historic-content">
+                        <h3 style="font-size: 2.2rem; margin: 0 0 15px 0; font-family: Georgia, serif; text-shadow: 2px 2px 4px rgba(0,0,0,0.8);">{{ grupo.titulo }}</h3>
+                        <p v-if="grupo.mensaje" style="font-size: 1.1rem; line-height: 1.6; font-family: Georgia, serif; text-shadow: 1px 1px 3px rgba(0,0,0,0.8); margin:0;">
+                            {{ grupo.mensaje }}
+                        </p>
+                    </div>
+                </div>
+                
+                <div v-else class="hero-historic" 
+                     :style="{ background: grupo.coverUrl ? 'linear-gradient(135deg, rgba(30,41,59,0.6), rgba(15,23,42,0.85)), url(' + grupo.coverUrl + ') center/cover' : 'linear-gradient(135deg, #2b6cb0, #1e3a8a)' }"
+                     style="padding: 40px 20px; border-radius: 20px; box-shadow: 0 15px 30px rgba(0,0,0,0.15); backdrop-filter: blur(8px);">
+                    <div class="hero-historic-content" style="backdrop-filter: blur(4px); border-radius: 12px; padding: 10px;">
+                        <h3 style="font-size: 3.5rem; margin: 0 0 5px 0; font-weight: 900; letter-spacing: -2px; text-shadow: 0 4px 10px rgba(0,0,0,0.6); color: white;">{{ grupo.titulo }}</h3>
+                        <p v-if="grupo.mensaje" style="font-size: 1.05rem; line-height: 1.4; text-shadow: 0 2px 5px rgba(0,0,0,0.8); margin:0; color: rgba(255,255,255,0.95); font-weight: 500;">
+                            {{ grupo.mensaje }}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="album-mosaic">
+                    <div v-for="(al, index) in grupo.albumes" :key="al.id" class="album-card" :class="{'featured': index === 0}" @click="abrirAlbum(al)">
+                        <img :src="al.coverUrl || 'Sello Trinkilin BLANCO.png'" class="album-cover" :style="!al.coverUrl ? 'object-fit:contain; padding:20px; opacity:0.3;' : ''">
+                        <div class="album-title">{{ al.title || al.titulo }}</div>
+                    </div>
+                </div>
+                <div style="margin-bottom: 40px;"></div>
+            </div>
+
+            <div v-if="!config.globalUploadsSuspended" class="fab-btn" @click="abrirModalSubidaFotos">
+                <i class="fas fa-plus"></i>
+            </div>
+        </section>
+
+        <section v-if="subVista === 'visor_fotos' && !loading">
+            <div style="margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 60px; background: var(--bg); z-index: 90; padding: 10px 0;">
+                <div style="display: flex; align-items: center; gap: 10px; overflow: hidden;">
+                    <button @click="retroceder" class="btn btn-ghost btn-sm" style="width: auto; padding: 8px 12px;"><i class="fas fa-arrow-left"></i> Volver</button>
+                    <h3 style="margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1.3rem;">{{ albumActivo?.title || albumActivo?.titulo }}</h3>
+                </div>
+                <span v-if="albumActivo?.shufflePhotos" class="badge" title="Orden diario aleatorio para todos los vecinos"><i class="fas fa-shuffle"></i> Mezcla del Día</span>
+                <span v-else class="badge" title="Ordenadas por novedad" style="color:var(--success); border-color:var(--success);"><i class="fas fa-clock"></i> Novedades Arriba</span>
+            </div>
+            
+            <div v-if="albumActivo?.descripcion" style="background: #ebf8ff; color: #2b6cb0; padding: 15px; border-radius: 12px; margin-bottom: 20px; font-size: 0.95rem; line-height: 1.5; border: 1px solid #bee3f8; margin-top: -5px; font-weight: 500;">
+                <i class="fas fa-info-circle"></i> {{ albumActivo.descripcion }}
+            </div>
+            
+            <div v-if="fotosOrdenadasDiarias.length === 0" style="text-align: center; color: var(--text-muted); padding: 40px 20px;">No hay fotos en este álbum.</div>
+            
+            <div style="display: flex; gap: 8px; align-items: flex-start; margin-top: 15px;">
+                <div v-for="colIndex in numColumnas" :key="'col'+colIndex" style="flex: 1; display: flex; flex-direction: column; gap: 8px;">
+                    <template v-for="(foto, index) in fotosOrdenadasDiarias" :key="foto.id">
+                        <div v-if="index % numColumnas === (colIndex - 1)" class="masonry-item" @click="expandirFoto(foto)" style="margin-bottom: 0;">
+                            <img :src="foto.url" loading="lazy" :style="{ opacity: foto.esVideo ? '0.7' : '1' }">
+                            
+                            <i v-if="foto.esVideo" class="fab fa-youtube" style="position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); color: rgba(255,0,0,0.9); font-size: 3.5rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); pointer-events: none;"></i>
+                            
+                            <div v-if="foto.esVideo" style="position: absolute; bottom: 0; left: 0; width: 100%; background: linear-gradient(transparent, rgba(0,0,0,0.95)); color: white; padding: 25px 8px 10px 8px; box-sizing: border-box; font-size: 0.85rem; font-weight: 600; text-align: center; line-height: 1.2; text-shadow: 0 1px 2px black;">
+                                {{ foto.leyenda }}
+                            </div>
+
+                            <div style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.5); color: white; padding: 4px 8px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; backdrop-filter: blur(4px); z-index: 5; display: flex; align-items: center; gap: 5px;" @click.stop="darLike(foto)">
+                                <i class="fas fa-heart" :style="{color: haDadoLike(foto.id) ? '#ef4444' : 'white'}"></i> {{ foto.likes || 0 }}
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </section>
+
+        <section v-if="tab === 'avisos' && !subVista && !loading">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <div style="background: var(--bg); border: 1px solid var(--border); width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px auto;">
+                    <i class="fas fa-bell" style="font-size: 2.5rem; color: var(--primary);"></i>
+                </div>
+                <h2>Notificaciones</h2>
+                <p style="color: var(--text-muted); font-size: 0.95rem;">Activa los avisos para que tu móvil te notifique cuando haya plazos importantes o novedades en la Peña.</p>
+                <button v-if="!notificacionesHabilitadas" @click="activarPush" class="btn btn-primary" style="margin-top: 15px; padding: 15px; font-size: 1.1rem; box-shadow: 0 4px 10px rgba(43,108,176,0.3);"><i class="fas fa-paper-plane"></i> ACTIVAR AVISOS PUSH</button>
+                <div v-else style="margin-top: 15px; color: var(--success); font-weight: 800; font-size: 1.1rem; background: var(--bg); padding: 15px; border-radius: 12px; border: 1px solid var(--border);"><i class="fas fa-check-circle"></i> Avisos Activados</div>
+            </div>
+            
+            <hr style="border:0; border-top:2px solid var(--border); margin:30px 0;">
+            <h3 style="margin-bottom:15px;"><i class="fas fa-envelope-open-text" style="color:var(--primary)"></i> Historial de Avisos</h3>
+            
+            <div v-if="avisosVisibles.length === 0" class="card" style="padding: 30px 20px; text-align: center; border: 1px dashed var(--border); background: transparent; box-shadow: none;">
+                <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">Todavía no hay ningún aviso en el historial.</p>
+            </div>
+            <div v-else>
+                <div v-for="aviso in avisosVisibles" :key="aviso.id" class="card" style="padding: 15px; margin-bottom: 15px; border-left: 4px solid var(--primary);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                        <strong style="font-size: 1.1rem;">{{ aviso.titulo }}</strong>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <small style="color: var(--text-muted); white-space: nowrap;">{{ formatearFechaHora(aviso.fecha) }}</small>
+                            <button @click="ocultarAviso(aviso.id)" class="btn btn-ghost btn-sm" style="color:var(--danger); border:none; padding: 0 5px;" title="Borrar aviso de mi móvil"><i class="fas fa-trash-alt"></i></button>
+                        </div>
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0 0 10px 0; white-space: pre-line;">{{ aviso.body }}</p>
+                    <a v-if="aviso.url_accion && aviso.url_accion !== 'https://trinkilin.pages.dev/'" :href="aviso.url_accion" target="_blank" class="btn btn-ghost btn-sm" style="display: inline-flex; width: auto;"><i class="fas fa-link"></i> Ver más detalles</a>
+                </div>
+            </div>
+            
+            <button v-if="perfilEmail.toLowerCase().trim() === 'kikesti@gmail.com'" @click="diagnosticarPush" class="btn btn-ghost btn-sm" style="margin-top: 15px; width:100%; border: 1px dashed var(--border);"><i class="fas fa-stethoscope"></i> Diagnóstico Push (Admin)</button>
+        </section>
+
+        <section v-if="(tab === 'info' || tab === 'lapena') && !subVista && !loading">
+            <h2 style="margin: 0; margin-bottom: 20px;">La Peña</h2>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px;">
+                <div v-if="config.encuestas_activas" class="info-card" @click="verEncuestas" style="min-height: 110px; padding: 15px; border-bottom: 4px solid #8b5cf6;">
+                    <div style="background: #f3e8ff; width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 10px;">
+                        <i class="fas fa-poll" style="font-size: 1.2rem; color: #8b5cf6; margin: 0;"></i>
+                    </div>
+                    <span style="font-size: 0.95rem; font-weight: 800;">Votaciones</span>
+                </div>
+                
+                <div v-if="config.cancionero_activo" class="info-card" @click="verCancionero" style="min-height: 110px; padding: 15px; border-bottom: 4px solid #ef4444;">
+                    <div style="background: #fee2e2; width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 10px;">
+                        <i class="fas fa-music" style="font-size: 1.2rem; color: #ef4444; margin: 0;"></i>
+                    </div>
+                    <span style="font-size: 0.95rem; font-weight: 800;">Las Marzas</span>
+                </div>
+                
+                <div class="info-card" @click="abrirBuzon" style="min-height: 110px; padding: 15px; border-bottom: 4px solid #f59e0b;">
+                    <div style="background: #fef3c7; width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 10px;">
+                        <i class="fas fa-lightbulb" style="font-size: 1.2rem; color: #f59e0b; margin: 0;"></i>
+                    </div>
+                    <span style="font-size: 0.95rem; font-weight: 800;">Buzón</span>
+                </div>
+                
+                <div class="info-card" @click="abrirPerfil" style="min-height: 110px; padding: 15px; border-bottom: 4px solid #3b82f6;">
+                    <div style="background: #e0f2fe; width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 10px;">
+                        <i class="fas fa-user-circle" style="font-size: 1.2rem; color: #3b82f6; margin: 0;"></i>
+                    </div>
+                    <span style="font-size: 0.95rem; font-weight: 800;">Mi Perfil</span>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 0; font-size: 1.1rem; margin-bottom: 12px; color: var(--text-muted);">Enlaces de Interés</h3>
+            <div class="info-grid" style="margin-bottom: 30px; margin-top: 0;">
+                <a v-for="(enl, idx) in config.enlaces" :key="'e'+idx" :href="enl.url" target="_blank" class="info-card" style="min-height: auto; padding: 15px; flex-direction: row; justify-content: flex-start; gap: 15px; text-align: left; grid-column: span 2; border-left: 4px solid var(--primary);">
+                    <div style="background: var(--bg); width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <i :class="enl.icono || 'fas fa-link'" style="font-size: 1.3rem; margin: 0; color: var(--primary);"></i>
+                    </div>
+                    <div>
+                        <span style="display: block; font-size: 1.05rem; margin-bottom: 4px; font-weight: 800; color: var(--text);">{{ enl.titulo }}</span>
+                        <small style="color: var(--text-muted); font-size: 0.85rem;">{{ enl.subtitulo }}</small>
+                    </div>
+                    <i class="fas fa-chevron-right" style="margin-left: auto; color: var(--border); font-size: 1rem;"></i>
+                </a>
+            </div>
+
+            <div class="card" style="padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #8b5cf6; margin-bottom: 15px;">
+                <div>
+                    <h3 style="margin:0; font-size: 1.05rem;"><i class="fas fa-moon" style="color: #8b5cf6;"></i> Modo Oscuro</h3>
+                </div>
+                <label class="switch" style="margin: 0;"><input type="checkbox" v-model="darkMode" @change="toggleTheme"><span class="slider"></span></label>
+            </div>
+
+            <div class="card" style="padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #10b981; margin-bottom: 20px;">
+                <div>
+                    <h3 style="margin:0; font-size: 1.05rem;"><i class="fas fa-search-plus" style="color: #10b981;"></i> Letra Grande</h3>
+                    <p style="margin: 3px 0 0 0; font-size: 0.85rem; color: var(--text-muted);">Aumenta el tamaño de lectura</p>
+                </div>
+                <label class="switch" style="margin: 0;"><input type="checkbox" v-model="largeTextMode" @change="toggleTextSize"><span class="slider"></span></label>
+            </div>
+
+            <div class="card" style="border-left: 4px solid #3b82f6; margin-bottom: 20px;">
+                <div style="display: flex; align-items: center; gap: 15px; padding: 15px;">
+                    <div style="background: var(--bg); padding: 10px 15px; border-radius: 12px; border: 1px solid var(--border);">
+                        <i class="fas fa-mobile-alt fa-lg" style="color: #3b82f6;"></i>
+                    </div>
+                    <div>
+                        <h3 style="margin: 0; font-size: 1.05rem;">¿Cómo instalar la App?</h3>
+                        <p style="margin: 3px 0 0 0; font-size: 0.85rem; color: var(--text-muted);">Guía paso a paso</p>
+                    </div>
+                </div>
+                <div style="padding: 15px; border-top: 1px solid var(--border); font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
+                    <ul style="padding-left: 20px; margin: 0;">
+                        <li style="margin-bottom: 8px;"><b>🍎 En iPhone:</b> Toca "Compartir" (cuadrado con flecha) y luego <b>"Añadir a la pantalla de inicio"</b>.</li>
+                        <li><b>🤖 En Android:</b> Toca los 3 puntitos arriba a la derecha y dale a <b>"Instalar aplicación"</b>.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section v-if="subVista === 'encuestas' && !loading">
+            <div style="margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
+                <button @click="retroceder" class="btn btn-ghost btn-sm" style="width: auto; padding: 8px 12px;"><i class="fas fa-arrow-left"></i> Volver</button>
+                <h2 style="margin: 0;">Votaciones</h2>
+            </div>
+            <div v-if="encuestasActivas.length === 0" style="text-align: center; color: var(--text-muted); padding: 40px 20px;">No hay votaciones abiertas.</div>
+            <div v-for="enc in encuestasActivas" :key="enc.id" class="card" style="padding: 20px; border-top: 4px solid #8b5cf6;">
+                <h3 style="margin: 0 0 10px 0;">{{ enc.titulo }}</h3>
+                <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 0.95rem;">{{ enc.descripcion }}</p>
+                <button @click="abrirEncuesta(enc)" class="btn" style="background: #8b5cf6; color: white;">Participar</button>
+            </div>
+        </section>
+
+        <section v-if="subVista === 'cancionero' && !loading">
+            <div style="margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
+                <button @click="retroceder" class="btn btn-ghost btn-sm" style="width: auto; padding: 8px 12px;"><i class="fas fa-arrow-left"></i> Volver</button>
+                <h2 style="margin: 0;">Las Marzas</h2>
+            </div>
+            <div v-if="cancionero.length === 0" style="text-align: center; color: var(--text-muted); padding: 40px 20px;">No hay letras disponibles.</div>
+            <div v-for="cancion in cancionero" :key="cancion.id" class="song-card">
+                <h3 style="margin: 0 0 10px 0; color: var(--primary);">{{ cancion.titulo }}</h3>
+                <div class="song-lyrics" style="white-space: pre-wrap;">{{ cancion.letra }}</div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== [ NAVEGACIÓN INFERIOR DINÁMICA ] ==================== -->
+    <nav class="bottom-nav">
+        <div v-for="pestana in pestanasVisibles" :key="pestana.id"
+             class="nav-item" 
+             :class="{active: (tab === pestana.id || (pestana.id === 'lapena' && tab === 'info')) && !subVista || (pestana.id === 'galeria' && subVista === 'visor_fotos')}" 
+             @click="irA(pestana.id)">
+            
+            <div style="position:relative;">
+                <i :class="pestana.icono"></i>
+                <div v-if="pestana.id === 'avisos' && hayAvisosNuevos" style="position:absolute; top:-2px; right:-2px; width:10px; height:10px; background:var(--danger); border-radius:50%; border:2px solid var(--card);"></div>
+            </div>
+            <span>{{ pestana.nombre }}</span>
+        </div>
+    </nav>
+    <!-- ========================================================================== -->
+
+    <!-- ==================== [ MÓDULO: AUDIO DE GALERÍA ] ==================== -->
+    <audio id="audio-galeria" src="galeria-fondo.mp3" loop preload="auto"></audio>
+
+    <div v-if="(tab === 'galeria' || subVista === 'visor_fotos') && !loading" 
+         @click="toggleAudioGaleria" 
+         class="fab-btn" 
+         :style="{ bottom: config.globalUploadsSuspended ? '90px' : '160px', background: audioGaleriaSilenciado ? '#64748b' : '#10b981', width: '50px', height: '50px', fontSize: '1.3rem', right: '25px' }"
+         :title="audioGaleriaSilenciado ? 'Activar música' : 'Silenciar música'">
+        <i :class="audioGaleriaSilenciado ? 'fas fa-volume-mute' : 'fas fa-volume-up'"></i>
+    </div>
+    <!-- ====================================================================== -->
+
+    <!-- ==================== [ MÓDULO: VISOR A PANTALLA COMPLETA (MODAL FOTO) ] ==================== -->
+    <div v-if="fotoExpandida" class="fs-modal">
+        <div class="fs-header">
+            <button @click.stop="solicitarRetirada(fotoExpandida)" style="background: rgba(229, 62, 62, 0.25); color: #feb2b2; border: 1px solid rgba(254, 178, 178, 0.4); border-radius: 20px; padding: 6px 14px; font-size: 0.85rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; backdrop-filter: blur(4px);" title="Solicitar retirada por privacidad">
+                <i class="fas fa-flag" style="color: #fc8181;"></i> Pedir retirada
+            </button>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <button v-if="!fotoExpandida.esVideo" @click="descargarFoto(fotoExpandida)" style="background: rgba(0,0,0,0.5); color: white; border: 1px solid rgba(255,255,255,0.4); border-radius: 20px; padding: 6px 14px; font-size: 0.85rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; backdrop-filter: blur(4px);">
+                    <i class="fas fa-download"></i> Guardar
+                </button>
+                <button @click="retroceder" style="background:none; border:none; color:white; font-size:2rem; cursor:pointer; padding: 0 5px;"><i class="fas fa-times"></i></button>
+            </div>
+        </div>
+        
+        <div class="fs-img-container" :class="{'chat-active': inputAporteVisible}"
+             @touchstart="onTouchStart" 
+             @touchmove="onTouchMove" 
+             @touchend="onTouchEnd"
+             :style="{ bottom: inputAporteVisible ? '70px' : '0', position: 'absolute', top: '0', left: '0', right: '0', transition: 'bottom 0.3s' }">
+            
+            <button v-if="tieneAnterior && !inputAporteVisible" @click.stop="fotoAnterior" class="nav-arrow left-arrow"><i class="fas fa-chevron-left"></i></button>
+            
+            <iframe v-if="fotoExpandida.esVideo" :src="'https://www.youtube.com/embed/' + fotoExpandida.videoId + '?autoplay=1'" 
+                    style="width: 100%; height: 50vh; max-width: 800px; border: none; z-index: 3015; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);" 
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen>
+            </iframe>
+            
+            <img v-else :src="fotoExpandida.url" class="fs-img" 
+                 :style="{ transform: 'translate(' + panX + 'px, ' + panY + 'px) scale(' + zoomScale + ')', transition: zoomScale === 1 ? 'transform 0.2s ease-out' : 'none' }">
+                 
+            <button v-if="tieneSiguiente && !inputAporteVisible" @click.stop="fotoSiguiente" class="nav-arrow right-arrow"><i class="fas fa-chevron-right"></i></button>
+        </div>
+        
+        <div class="fs-footer" v-if="!inputAporteVisible">
+            <p style="margin: 0; font-size: 0.95rem; line-height: 1.4; text-shadow: 0 1px 3px black; font-weight: 500; width: 100%;">
+                {{ fotoExpandida.leyenda || 'Sin descripción' }}<br>
+                <small v-if="fotoExpandida.autor" style="opacity: 0.7;">Enviada por: {{ fotoExpandida.autor }}</small>
+            </p>
+            
+            <div style="display: flex; gap: 10px; justify-content: center; width: 100%;">
+                <button @click="darLike(fotoExpandida)" class="btn" style="background: rgba(255,255,255,0.25); color: white; border: 1px solid rgba(255,255,255,0.6); border-radius: 20px; padding: 10px 20px; width: auto; backdrop-filter: blur(8px); transition: 0.2s;">
+                    <i class="fas fa-heart" :style="{color: haDadoLike(fotoExpandida.id) ? '#ef4444' : 'white', transform: haDadoLike(fotoExpandida.id) ? 'scale(1.2)' : 'scale(1)', transition: '0.2s'}"></i> {{ fotoExpandida.likes || 0 }}
+                </button>
+                
+                <button v-if="mostrarBotonReconocer" @click="abrirChatAporte" class="btn" style="background: rgba(59, 130, 246, 0.85); color: white; border: 1px solid rgba(255,255,255,0.3); border-radius: 20px; padding: 10px 15px; flex: 1; backdrop-filter: blur(8px); font-size: 0.95rem;">
+                    <i class="fas fa-lightbulb" style="color: #fde047;"></i> Aportar info (Año/Nombres)
+                </button>
+            </div>
+        </div>
+
+        <div v-if="inputAporteVisible" class="chat-bar">
+            <button class="btn btn-ghost btn-sm" @click="inputAporteVisible = false" style="border:none; color:#a0aec0; font-size: 1.2rem; padding: 5px;"><i class="fas fa-times"></i></button>
+            <input type="text" v-model="textoAporte" placeholder="Ej: Pedro, Mari, ...1995" class="form-control" style="flex:1; margin:0; border-radius: 20px; padding: 10px 15px;" id="chat-input">
+            <button class="btn btn-primary" @click="enviarAporteChat(fotoExpandida)" style="width:auto; border-radius: 50%; height: 45px; width: 45px; padding: 0; display:flex; align-items:center; justify-content:center;" :disabled="!textoAporte.trim() || enviandoAporte">
+                <i class="fas fa-paper-plane" v-if="!enviandoAporte"></i>
+                <i class="fas fa-spinner fa-spin" v-else></i>
+            </button>
+        </div>
+    </div>
+    <!-- ============================================================================================ -->
+
+    <div v-if="modalUploadVisible" class="modal">
+        <div class="modal-content">
+            <h3 style="margin: 0 0 15px 0; font-size: 1.3rem;"><i class="fas fa-upload" style="color:var(--primary)"></i> Enviar Fotos</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">Tus fotos serán revisadas por la Directiva antes de publicarse en la galería para todos.</p>
+            
+            <div class="form-group">
+                <label style="font-weight:bold; margin-bottom:5px; display:block;">1. ¿En qué álbum quieres ponerlas?</label>
+                <select v-model="formFotos.albumId" class="form-control">
+                    <option value="" disabled>Selecciona un álbum...</option>
+                    <optgroup v-for="(grupo, gId) in albumesAbiertosAgrupados" :key="gId" :label="grupo.titulo">
+                        <option v-for="al in grupo.albumes" :key="al.id" :value="al.id">{{ al.title || al.titulo }}</option>
+                    </optgroup>
+                </select>
+                <small v-if="Object.keys(albumesAbiertosAgrupados).length === 0" style="color: var(--danger);">No hay ningún álbum abierto para subir fotos ahora mismo.</small>
+            </div>
+
+            <div class="form-group">
+                <label style="font-weight:bold; margin-bottom:5px; display:block;">2. Selecciona las Fotos (Max 5)</label>
+                <input type="file" accept="image/*" multiple @change="alSeleccionarFotos" class="form-control" style="background: var(--bg); border: 1px dashed var(--primary); padding: 15px;">
+                <small v-if="formFotos.archivos.length > 0" style="color:var(--success); font-weight:bold; display:block; margin-top:5px;">{{formFotos.archivos.length}} foto(s) seleccionada(s).</small>
+            </div>
+
+            <div class="form-group">
+                <label style="font-weight:bold; margin-bottom:5px; display:block;">3. Tu Nombre / Apodo <span style="color:var(--danger)">*</span></label>
+                <input type="text" v-model="formFotos.autor" class="form-control" placeholder="Para saber quién las envía">
+            </div>
+
+            <div class="form-group">
+                <label style="font-weight:bold; margin-bottom:5px; display:block;">Descripción / Título <span style="font-weight:normal; opacity:0.6;">(Opcional)</span></label>
+                <input type="text" v-model="formFotos.leyenda" class="form-control" placeholder="Ej: Los amigos antes del pregón">
+            </div>
+
+            <div class="form-group">
+                <label style="font-weight:bold; margin-bottom:5px; display:block;">Tu Email <span style="font-weight:normal; opacity:0.6;">(Opcional)</span></label>
+                <input type="email" v-model="formFotos.email" class="form-control" placeholder="Para avisarte cuando se publiquen">
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 25px;">
+                <button @click="enviarFotosAlServidor" class="btn btn-success" style="flex: 2; padding: 16px; font-size: 1.1rem;" :disabled="subiendoFotos">
+                    <span v-if="!subiendoFotos"><i class="fas fa-paper-plane"></i> Enviar a la Peña</span>
+                    <span v-else><i class="fas fa-spinner fa-spin"></i> Subiendo...</span>
+                </button>
+                <button @click="retroceder" class="btn btn-ghost" style="flex: 1; padding: 16px;" :disabled="subiendoFotos">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div v-if="modalVisible" class="modal">
+        <div class="modal-content">
+            <h3 style="margin: 0 0 15px 0; font-size: 1.3rem;">Reserva: {{ evSelec.titulo }}</h3>
+            <div v-if="perfilNombre" style="background: var(--bg); padding: 10px 15px; border-radius: 8px; margin-bottom: 15px; color: var(--primary); font-size: 0.85rem; font-weight: 600; border: 1px solid var(--border);"><i class="fas fa-magic"></i> Hola {{ perfilNombre }}, autocompletado activo.</div>
+            
+            <div class="form-group">
+                <label>Nombre y Apellidos</label>
+                <input type="text" v-model="form.representante" class="form-control" placeholder="Quien realiza la reserva">
+            </div>
+            
+            <div class="form-group" v-if="evSelec.req_tel === 'obligatorio' || evSelec.req_tel === 'opcional'">
+                <label>Teléfono de Contacto <span v-if="evSelec.req_tel==='opcional'" style="font-weight:normal; opacity:0.6;">(Opcional)</span></label>
+                <input type="tel" v-model="form.telefono" class="form-control">
+            </div>
+            
+            <div class="form-group" v-if="evSelec.req_email === 'obligatorio' || evSelec.req_email === 'opcional'">
+                <label>Email <span v-if="evSelec.req_email !== 'obligatorio'" style="font-weight:normal; opacity:0.6;">(Opcional: Para enviarte el resguardo)</span></label>
+                <input type="email" v-model="form.email" class="form-control" placeholder="tu@email.com">
+            </div>
+            
+            <div v-if="!evSelec.solo_individual" style="background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-bottom: 15px;">
+                <label style="margin-bottom: 10px;">Plazas a Reservar</label>
+                <div v-if="evSelec.tipo_tarifa === 'diferenciada'">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <div><strong style="color:var(--primary)">Socios</strong><div style="font-size:0.75rem; color:var(--text-muted)">{{evSelec.precio_socio}}€ / ud</div></div>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <button @click="restarSocio" class="btn btn-ghost btn-sm" style="border-radius:50%; width:30px; height:30px; padding:0"><i class="fas fa-minus"></i></button>
+                            <span style="font-weight:bold; font-size:1.1rem; width:20px; text-align:center;">{{form.num_socios}}</span>
+                            <button @click="sumarSocio" class="btn btn-primary btn-sm" style="border-radius:50%; width:30px; height:30px; padding:0"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-top:1px solid var(--border); padding-top:10px;">
+                        <div><strong style="color:var(--primary)">No Socios</strong><div style="font-size:0.75rem; color:var(--text-muted)">{{evSelec.precio_no_socio}}€ / ud</div></div>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <button @click="restarNoSocio" class="btn btn-ghost btn-sm" style="border-radius:50%; width:30px; height:30px; padding:0"><i class="fas fa-minus"></i></button>
+                            <span style="font-weight:bold; font-size:1.1rem; width:20px; text-align:center;">{{form.num_no_socios}}</span>
+                            <button @click="sumarNoSocio" class="btn btn-primary btn-sm" style="border-radius:50%; width:30px; height:30px; padding:0"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border); padding-top:10px;">
+                        <div><strong style="color:var(--primary)">Menores (≤{{evSelec.edad_menor || 12}} años)</strong><div style="font-size:0.75rem; color:var(--text-muted)">{{evSelec.precio_menor}}€ / ud</div></div>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <button @click="restarMenor" class="btn btn-ghost btn-sm" style="border-radius:50%; width:30px; height:30px; padding:0"><i class="fas fa-minus"></i></button>
+                            <span style="font-weight:bold; font-size:1.1rem; width:20px; text-align:center;">{{form.num_menores}}</span>
+                            <button @click="sumarMenor" class="btn btn-primary btn-sm" style="border-radius:50%; width:30px; height:30px; padding:0"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                </div>
+                <div v-else style="display:flex; justify-content:space-between; align-items:center;">
+                    <div v-if="evSelec.tipo_tarifa==='unica'"><strong style="color:var(--primary)">Asistentes</strong><div style="font-size:0.75rem; color:var(--text-muted)">{{evSelec.precio_general}}€ / ud</div></div>
+                    <div v-if="evSelec.tipo_tarifa==='gratis'"><strong style="color:var(--success)">Asistentes (Gratis)</strong></div>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <button @click="restarPersona" class="btn btn-ghost btn-sm" style="border-radius:50%; width:35px; height:35px; padding:0"><i class="fas fa-minus"></i></button>
+                        <span style="font-weight:bold; font-size:1.2rem; width:25px; text-align:center;">{{form.num_personas}}</span>
+                        <button @click="sumarPersona" class="btn btn-primary btn-sm" style="border-radius:50%; width:35px; height:35px; padding:0"><i class="fas fa-plus"></i></button>
+                    </div>
+                </div>
+            </div>
+            
+            <div v-else style="background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-bottom: 15px; text-align: center; color: var(--text-muted);">
+                <i class="fas fa-lock"></i> Evento de plaza única individual.
+            </div>
+
+            <div v-if="evSelec.req_alergias === 'obligatorio' || evSelec.req_alergias === 'opcional'" class="form-group">
+                <label>Alergias / Observaciones <span v-if="evSelec.req_alergias==='opcional'" style="font-weight:normal; opacity:0.6;">(Opcional)</span></label>
+                <textarea v-model="form.observaciones" class="form-control" rows="2"></textarea>
+            </div>
+            <div v-if="evSelec.preg_1" class="form-group"><label>{{evSelec.preg_1}}</label><input type="text" v-model="form.resp_1" class="form-control"></div>
+            <div v-if="evSelec.preg_2" class="form-group"><label>{{evSelec.preg_2}}</label><input type="text" v-model="form.resp_2" class="form-control"></div>
+
+            <div v-if="evSelec.tipo_tarifa !== 'gratis'" style="background: var(--bg); border: 2px solid var(--primary); padding: 15px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <span style="font-size: 1.1rem; font-weight: 800; color: var(--primary);">Total a Pagar</span>
+                <span style="font-size: 1.5rem; font-weight: 900; color: var(--primary);">{{ precioTotalCalc }}€</span>
+            </div>
+            
+            <div v-if="getPlazasRestantes(evSelec) <= 0 && !evSelec.sin_limite && !evSelec.evento_plazas_por_determinar" style="background: #fffbeb; color: #b45309; padding: 12px; border-radius: 8px; margin-bottom: 15px; font-size: 0.85rem; border: 1px solid #fde68a;">
+                <strong><i class="fas fa-exclamation-triangle"></i> Evento Lleno.</strong> Entrarás en Lista de Espera.
+            </div>
+            <div v-if="evSelec.evento_plazas_por_determinar" style="background: var(--bg); color: var(--text-muted); padding: 12px; border-radius: 8px; margin-bottom: 15px; font-size: 0.85rem; border: 1px solid var(--border);">
+                <strong><i class="fas fa-clock"></i> Aforo por confirmar.</strong> Recibirás notificación cuando se asignen las plazas (posible sorteo).
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button @click="enviarInscripcion" class="btn btn-primary" style="flex: 2; padding: 16px; font-size: 1.1rem;" :disabled="enviandoInscripcion">
+                    <span v-if="!enviandoInscripcion">
+                        {{ evSelec.evento_plazas_por_determinar ? 'Pre-Inscribirse' : ((getPlazasRestantes(evSelec) <= 0 && !evSelec.sin_limite) ? 'Entrar a Espera' : 'Confirmar Reserva') }}
+                    </span>
+                    <span v-else><i class="fas fa-spinner fa-spin"></i> Guardando...</span>
+                </button>
+                <button @click="retroceder" class="btn btn-ghost" style="flex: 1; padding: 16px;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div v-if="modalPollVisible && encSelec" class="modal">
+        <div class="modal-content">
+            <h3 style="margin: 0 0 5px 0;">{{ encSelec.titulo }}</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">{{ encSelec.descripcion }}</p>
+            <div v-for="preg in encSelec.preguntas" :key="preg.id" class="poll-question">
+                <label style="font-size: 1.05rem; font-weight: 800; margin-bottom: 15px; display: block; color: var(--primary);">{{ preg.texto }} <span v-if="preg.obligatorio" style="color:var(--danger)">*</span></label>
+                
+                <input v-if="preg.tipo==='corta'" type="text" v-model="formPoll[preg.id]" class="form-control">
+                <textarea v-if="preg.tipo==='parrafo'" v-model="formPoll[preg.id]" class="form-control" rows="3"></textarea>
+                <input v-if="preg.tipo==='fecha'" type="date" v-model="formPoll[preg.id]" class="form-control">
+                <input v-if="preg.tipo==='hora'" type="time" v-model="formPoll[preg.id]" class="form-control">
+                
+                <div v-if="preg.tipo==='opciones'">
+                    <label v-for="(opc, idx) in preg.opciones" :key="idx" class="poll-option">
+                        <input type="radio" :value="opc" v-model="formPoll[preg.id]" style="width:20px; height:20px; accent-color:var(--primary);"> {{ opc }}
+                    </label>
+                </div>
+                <div v-if="preg.tipo==='casillas'">
+                    <label v-for="(opc, idx) in preg.opciones" :key="idx" class="poll-option">
+                        <input type="checkbox" :value="opc" v-model="formPoll[preg.id]" style="width:20px; height:20px; accent-color:var(--primary);"> {{ opc }}
+                    </label>
+                </div>
+                <select v-if="preg.tipo==='desplegable'" v-model="formPoll[preg.id]" class="form-control">
+                    <option value="" disabled>Selecciona una opción</option>
+                    <option v-for="(opc, idx) in preg.opciones" :key="idx" :value="opc">{{ opc }}</option>
+                </select>
+                <div v-if="preg.tipo==='escala'" style="display:flex; justify-content:space-between; gap:5px; background:var(--card); padding:15px; border-radius:10px; border:1px solid var(--border);">
+                    <label v-for="n in (preg.escala_max - preg.escala_min + 1)" :key="n" style="display:flex; flex-direction:column; align-items:center; gap:5px; cursor:pointer;">
+                        <span style="font-weight:bold; font-size:1.1rem; color:var(--text);">{{ preg.escala_min + n - 1 }}</span>
+                        <input type="radio" :value="preg.escala_min + n - 1" v-model="formPoll[preg.id]" style="width:22px; height:22px; accent-color:var(--primary);">
+                    </label>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 25px;">
+                <button @click="enviarVoto" class="btn btn-primary" style="flex: 2; padding: 16px;" :disabled="enviandoVoto"><span v-if="!enviandoVoto">Enviar Voto</span><span v-else><i class="fas fa-spinner fa-spin"></i> Enviando...</span></button>
+                <button @click="retroceder" class="btn btn-ghost" style="flex: 1; padding: 16px;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import { getFirestore, enableIndexedDbPersistence, collection, doc, getDoc, onSnapshot, addDoc, setDoc, serverTimestamp, query, orderBy, where, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+    import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-storage.js";
+
+    const fbConfig = { 
+        apiKey: "AIzaSyDuGWit1i591NvFsTUt6dNLWbqPdWVZcWY", 
+        projectId: "trinkilin-c20a3",
+        storageBucket: "trinkilin-c20a3.firebasestorage.app",
+        messagingSenderId: "278916763987",
+        appId: "1:278916763987:web:71118165755039631a51a6"
+    };
+    
+    const appFb = initializeApp(fbConfig);
+    const db = getFirestore(appFb);
+    
+    enableIndexedDbPersistence(db).catch((err) => { console.warn("Modo offline no disponible:", err.code); });
+    const storage = getStorage(appFb);
+    
+    const URL_GOOGLE_SCRIPT = "https://script.google.com/macros/s/AKfycbynjur1hbLnb_aZGR5xfi3e8ZNHtub9EXXFz1aqoxRS6RwZLL0IcLTdS8i_Vz3d_NKORg/exec";
+
+    Vue.createApp({
+        data() { return { 
+            tab: 'inicio', subVista: null, loading: true,
+            eventos: [], inscripciones: [], programa: [], encuestas: [], cancionero: [], avisos: [],
+            config: { 
+                fiestas_activas: false, encuestas_activas: true, cancionero_activo: true, 
+                buzon_activo: true, enlaces: [], ticker_activo: false, ticker_texto: '', 
+                galeria_activa: false, globalUploadsSuspended: false,
+                pestanas: [],
+                campana: { activa: false, titulo: '', subtitulo: '', url: '' },
+                tickers: { inicio: { activo: false, texto: '' }, fiestas: { activo: false, texto: '' }, galeria: { activo: false, texto: '' }, avisos: { activo: false, texto: '' }, lapena: { activo: false, texto: '' } }
+            },
+            modalVisible: false, evSelec: null, form: {}, enviandoInscripcion: false,
+            modalPollVisible: false, encSelec: null, formPoll: {}, enviandoVoto: false,
+            diaFiltro: '', 
+            perfilNombre: localStorage.getItem('perfil_nombre') || '',
+            perfilEmail: localStorage.getItem('perfil_email') || '',
+            notificacionesHabilitadas: localStorage.getItem('push_enabled') === 'true',
+            ultimoAccesoAvisos: localStorage.getItem('ultimo_aviso_leido') || 0,
+            fechaUltimoAvisoDB: Date.now(),
+            avisosOcultos: JSON.parse(localStorage.getItem('avisos_ocultos')) || [],
+            showInstallPrompt: false, deferredPrompt: null,
+            
+            darkMode: localStorage.getItem('dark_mode') === 'true',
+            largeTextMode: localStorage.getItem('large_text') === 'true', 
+            
+            temporadas: [], albumes: [], fotos: [], albumActivo: null, fotoExpandida: null, unsubFotos: null,
+            zoomScale: 1, panX: 0, panY: 0, initialDistance: null, lastScale: 1, lastPanX: 0, lastPanY: 0, touchStartX: 0, touchStartY: 0,
+            panStartX: 0, panStartY: 0, pinchStartX: 0, pinchStartY: 0,
+            
+            isEdgeSwipe: false, 
+            inputAporteVisible: false, textoAporte: '', enviandoAporte: false,
+            modalUploadVisible: false, subiendoFotos: false,
+            formFotos: { albumId: '', archivos: [], autor: '', leyenda: '', email: '' },
+            numColumnas: 2,
+            audioGaleriaSilenciado: localStorage.getItem('galeria_muted') === 'true'
+        }},
+        computed: {
+            pestanasVisibles() {
+                if (!this.config.pestanas) return [];
+                return this.config.pestanas.filter(p => {
+                    if (p.id === 'galeria' && this.perfilEmail.toLowerCase().trim() === 'kikesti@gmail.com') return true;
+                    return p.visible;
+                });
+            },
+            tickerActivo() {
+                if (!this.config.tickers || !this.config.tickers[this.tab]) return false;
+                return this.config.tickers[this.tab].activo && this.config.tickers[this.tab].texto;
+            },
+            textoTickerActivo() {
+                return this.config.tickers[this.tab] ? this.config.tickers[this.tab].texto : '';
+            },
+            diasPrograma() { const d = [...new Set(this.programa.map(a => a.fecha))]; return d.sort(); },
+            programaFiltrado() { let f = this.programa; if(this.diaFiltro) f = f.filter(a => a.fecha === this.diaFiltro); return f.sort((a,b) => a.hora.localeCompare(b.hora)); },
+            fraseHype() { const f = ["¡Ve sacando el pañuelo del armario!", "Afinando la charanga...", "Ensaya tus mejores pasos.", "Calentando motores..."]; return f[Math.floor(Math.random() * f.length)]; },
+            hayAvisosNuevos() { return this.fechaUltimoAvisoDB > this.ultimoAccesoAvisos; },
+            encuestasActivas() { return this.encuestas.filter(e => e.activa); },
+            precioTotalCalc() {
+                if(!this.evSelec) return 0;
+                if(this.evSelec.tipo_tarifa==='gratis') return 0;
+                if(this.evSelec.tipo_tarifa==='unica') return (this.form.num_personas||1) * (this.evSelec.precio_general||0);
+                return ((this.form.num_socios||0) * (this.evSelec.precio_socio||0)) + ((this.form.num_no_socios||0) * (this.evSelec.precio_no_socio||0)) + ((this.form.num_menores||0) * (this.evSelec.precio_menor||0));
+            },
+            totalPersonasCalc() {
+                if(!this.evSelec) return 1;
+                if(this.evSelec.solo_individual) return 1;
+                if(this.evSelec.tipo_tarifa==='diferenciada') return (this.form.num_socios||0) + (this.form.num_no_socios||0) + (this.form.num_menores||0);
+                return this.form.num_personas || 1;
+            },
+            eventosOrdenados() {
+                return this.eventos.slice().sort((a, b) => {
+                    if (!a.fecha) return 1;
+                    if (!b.fecha) return -1;
+                    return new Date(a.fecha) - new Date(b.fecha);
+                });
+            },
+            avisosVisibles() { return this.avisos.filter(a => !this.avisosOcultos.includes(a.id)); },
+            mostrarGaleria() { return this.config.galeria_activa === true || this.perfilEmail.toLowerCase().trim() === 'kikesti@gmail.com'; },
+            
+            albumesAgrupados() {
+                const grupos = {};
+                this.temporadas.forEach(t => { grupos[t.id] = { titulo: t.title || t.titulo, mensaje: t.mensajeAdmin, coverUrl: t.coverUrl, albumes: [] }; });
+                this.albumes.forEach(a => { if(grupos[a.seasonId]) grupos[a.seasonId].albumes.push(a); });
+                Object.values(grupos).forEach(g => {
+                    g.albumes.sort((a, b) => {
+                        if (a.orden !== undefined && b.orden !== undefined) return a.orden - b.orden;
+                        return ((a.title || a.titulo) === "Del Pueblo" ? -1 : ((b.title || b.titulo) === "Del Pueblo" ? 1 : 0));
+                    });
+                });
+                return grupos;
+            },
+            albumesAbiertosAgrupados() {
+                const grupos = {};
+                this.temporadas.forEach(t => { grupos[t.id] = { titulo: t.title || t.titulo, albumes: [] }; });
+                this.albumes.filter(a => !a.uploadsSuspended).forEach(a => { if(grupos[a.seasonId]) grupos[a.seasonId].albumes.push(a); });
+                Object.keys(grupos).forEach(k => { if(grupos[k].albumes.length === 0) delete grupos[k]; });
+                return grupos;
+            },
+            mostrarBotonReconocer() {
+                if(!this.albumActivo) return true;
+                const nom = (this.albumActivo.title || this.albumActivo.titulo || '').toLowerCase();
+                return !(nom.includes('el pueblo') || nom.includes('del pueblo'));
+            },
+            
+            fotosOrdenadasDiarias() {
+                if (!this.fotos || this.fotos.length === 0) return [];
+                if (this.albumActivo && this.albumActivo.shufflePhotos) {
+                    return this.seededShuffle(this.fotos, new Date().toISOString().split('T')[0] + this.albumActivo.id);
+                }
+                return this.fotos.slice().sort((a, b) => {
+                    let valA = a.fecha ? (a.fecha.seconds ? a.fecha.seconds * 1000 : (a.fecha.toDate ? a.fecha.toDate().getTime() : new Date(a.fecha).getTime())) : 0;
+                    let valB = b.fecha ? (b.fecha.seconds ? b.fecha.seconds * 1000 : (b.fecha.toDate ? b.fecha.toDate().getTime() : new Date(b.fecha).getTime())) : 0;
+                    return valB - valA; 
+                });
+            },
+            
+            indiceFotoActual() {
+                if(!this.fotoExpandida || !this.fotosOrdenadasDiarias) return -1;
+                return this.fotosOrdenadasDiarias.findIndex(f => f.id === this.fotoExpandida.id);
+            },
+            tieneAnterior() { return this.indiceFotoActual > 0; },
+            tieneSiguiente() { return this.indiceFotoActual >= 0 && this.indiceFotoActual < this.fotosOrdenadasDiarias.length - 1; }
+        },
+        watch: {
+            hayAvisosNuevos(newVal) {
+                if (newVal && 'setAppBadge' in navigator) {
+                    navigator.setAppBadge(1).catch(()=>{});
+                } else if (!newVal && 'clearAppBadge' in navigator) {
+                    navigator.clearAppBadge().catch(()=>{});
+                }
+            }
+        },
+        mounted() {
+            this.numColumnas = window.innerWidth >= 600 ? 3 : 2;
+            window.addEventListener('resize', () => { this.numColumnas = window.innerWidth >= 600 ? 3 : 2; });
+        
+            const apagarPuntitoRojo = () => { if ('clearAppBadge' in navigator) navigator.clearAppBadge().catch(console.error); };
+            apagarPuntitoRojo(); 
+            document.addEventListener('visibilitychange', () => { 
+                if (document.visibilityState === 'visible') {
+                    apagarPuntitoRojo();
+                    if ((this.tab === 'galeria' || this.subVista === 'visor_fotos') && !this.audioGaleriaSilenciado) {
+                        const a = document.getElementById('audio-galeria');
+                        if (a) a.play().catch(()=>{});
+                    }
+                } else {
+                    const a = document.getElementById('audio-galeria');
+                    if (a) a.pause();
+                }
+            });
+
+            window.addEventListener('popstate', (e) => {
+                if (this.fotoExpandida) { this.fotoExpandida = null; this.inputAporteVisible = false; } 
+                else if (this.modalUploadVisible) { this.modalUploadVisible = false; } 
+                else if (this.modalPollVisible) { this.modalPollVisible = false; } 
+                else if (this.modalVisible) { this.modalVisible = false; } 
+                else if (this.subVista) { this.subVista = null; this.albumActivo = null; }
+            });
+
+            this.conectar();
+            
+            if(this.darkMode) document.getElementById('body-app').classList.add('dark-mode');
+            if(this.largeTextMode) document.getElementById('body-app').classList.add('large-text-mode');
+
+            window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this.deferredPrompt = e; this.showInstallPrompt = true; });
+            const params = new URLSearchParams(window.location.search);
+            if(params.has('ev')) {
+                const id = params.get('ev');
+                setTimeout(() => { const ev = this.eventos.find(e => e.id === id); if(ev) this.abrirInscripcion(ev); }, 1000);
+            } else if(params.has('tab')) { this.tab = params.get('tab'); }
+
+            if (this.notificacionesHabilitadas) {
+                import("https://www.gstatic.com/firebasejs/10.8.1/firebase-messaging.js").then(({ getMessaging, onMessage }) => {
+                    const messaging = getMessaging(appFb);
+                    onMessage(messaging, (payload) => {
+                        Swal.fire({ toast: true, position: 'top', icon: 'info', title: payload.notification.title, text: payload.notification.body, showConfirmButton: false, timer: 5000 });
+                        if ('setAppBadge' in navigator) navigator.setAppBadge(1).catch(()=>{});
+                    });
+                }).catch(e => console.log("Fallo cargando módulo Push en segundo plano"));
+            }
+        },
+        methods: {
+            abrirEnlaceWeb(url) {
+                if (url) window.open(url, '_blank');
+            },
+            retroceder() {
+                if (window.history.state && window.history.state.modal) { window.history.back(); } 
+                else {
+                    if (this.fotoExpandida) { this.fotoExpandida = null; this.inputAporteVisible = false; }
+                    else if (this.modalUploadVisible) { this.modalUploadVisible = false; }
+                    else if (this.modalPollVisible) { this.modalPollVisible = false; }
+                    else if (this.modalVisible) { this.modalVisible = false; }
+                    else if (this.subVista) { this.subVista = null; this.albumActivo = null; }
+                }
+            },
+
+            sumarSocio() { this.form.num_socios++; }, restarSocio() { if (this.form.num_socios > 0) this.form.num_socios--; },
+            sumarNoSocio() { this.form.num_no_socios++; }, restarNoSocio() { if (this.form.num_no_socios > 0) this.form.num_no_socios--; },
+            sumarMenor() { this.form.num_menores++; }, restarMenor() { if (this.form.num_menores > 0) this.form.num_menores--; },
+            sumarPersona() { this.form.num_personas++; }, restarPersona() { if (this.form.num_personas > 1) this.form.num_personas--; },
+
+            conectar() {
+                onSnapshot(collection(db, "eventos"), s => { this.eventos = s.docs.map(d => ({id:d.id, ...d.data()})).filter(e => e.activo); this.loading=false; });
+                onSnapshot(collection(db, "inscripciones"), s => { this.inscripciones = s.docs.map(d => d.data()); });
+                onSnapshot(collection(db, "programa"), s => { this.programa = s.docs.map(d => ({id:d.id, ...d.data()})); if(this.diasPrograma.length>0 && !this.diaFiltro) this.diaFiltro = this.diasPrograma[0]; });
+                
+                onSnapshot(doc(db, "config", "global"), d => { 
+                    if(d.exists()) {
+                        const remoteData = d.data();
+                        if(!remoteData.pestanas || remoteData.pestanas.length === 0) {
+                            remoteData.pestanas = [
+                                { id: 'inicio', nombre: 'Inicio', icono: 'fas fa-home', visible: true },
+                                { id: 'fiestas', nombre: 'Fiestas', icono: 'fas fa-rocket', visible: remoteData.fiestas_activas !== false },
+                                { id: 'galeria', nombre: 'Galería', icono: 'fas fa-camera-retro', visible: remoteData.galeria_activa !== false },
+                                { id: 'avisos', nombre: 'Avisos', icono: 'fas fa-bell', visible: true },
+                                { id: 'lapena', nombre: 'La Peña', icono: 'fas fa-users', visible: true }
+                            ];
+                        }
+                        if (!remoteData.campana) remoteData.campana = { activa: false, titulo: '', subtitulo: '', url: '' };
+                        if (!remoteData.tickers) remoteData.tickers = { inicio: { activo: false, texto: '' }, fiestas: { activo: false, texto: '' }, galeria: { activo: false, texto: '' }, avisos: { activo: false, texto: '' }, lapena: { activo: false, texto: '' } };
+
+                        this.config = Object.assign(this.config, remoteData); 
+
+                        // 🔥 APERTURA INTELIGENTE 🔥
+                        const params = new URLSearchParams(window.location.search);
+                        if (!params.has('tab') && !params.has('ev')) {
+                            this.$nextTick(() => {
+                                if (this.pestanasVisibles && this.pestanasVisibles.length > 0) {
+                                    this.tab = this.pestanasVisibles[0].id;
+                                }
+                            });
+                        }
+                    } 
+                });
+                
+                onSnapshot(collection(db, "encuestas"), s => { this.encuestas = s.docs.map(d => ({id:d.id, ...d.data()})); });
+                onSnapshot(collection(db, "cancionero"), s => { this.cancionero = s.docs.map(d => ({id:d.id, ...d.data()})); });
+                onSnapshot(query(collection(db, "avisos"), orderBy("fecha", "desc")), s => { 
+                    this.avisos = s.docs.map(d => ({id:d.id, ...d.data()})); 
+                    if(this.avisos.length > 0) {
+                        const ult = new Date(this.avisos[0].fecha).getTime();
+                        if(ult > this.fechaUltimoAvisoDB) this.fechaUltimoAvisoDB = ult;
+                    }
+                });
+                onSnapshot(query(collection(db, "gallery_seasons"), orderBy("createdAt", "desc")), s => { this.temporadas = s.docs.map(d => ({id:d.id, ...d.data()})); });
+                onSnapshot(collection(db, "gallery_albums"), s => { this.albumes = s.docs.map(d => ({id:d.id, ...d.data()})); });
+            },
+            
+            toggleTheme() {
+                localStorage.setItem('dark_mode', this.darkMode);
+                if(this.darkMode) document.getElementById('body-app').classList.add('dark-mode');
+                else document.getElementById('body-app').classList.remove('dark-mode');
+            },
+            toggleTextSize() {
+                localStorage.setItem('large_text', this.largeTextMode);
+                if(this.largeTextMode) document.getElementById('body-app').classList.add('large-text-mode');
+                else document.getElementById('body-app').classList.remove('large-text-mode');
+            },
+
+            irA(pantalla) { 
+                this.tab = pantalla; this.subVista = null; 
+                const audio = document.getElementById('audio-galeria');
+                if (audio) {
+                    if (pantalla === 'galeria' && !this.audioGaleriaSilenciado) {
+                        audio.volume = 0.4;
+                        audio.play().catch(() => {});
+                    } else {
+                        audio.pause();
+                    }
+                }
+                if(pantalla === 'avisos') { 
+                    this.ultimoAccesoAvisos = Date.now(); 
+                    localStorage.setItem('ultimo_aviso_leido', this.ultimoAccesoAvisos); 
+                    if ('clearAppBadge' in navigator) navigator.clearAppBadge().catch(()=>{});
+                }
+            },
+
+            toggleAudioGaleria() {
+                const audio = document.getElementById('audio-galeria');
+                this.audioGaleriaSilenciado = !this.audioGaleriaSilenciado;
+                localStorage.setItem('galeria_muted', this.audioGaleriaSilenciado);
+                if (!audio) return;
+                if (this.audioGaleriaSilenciado) {
+                    audio.pause();
+                } else {
+                    audio.volume = 0.4;
+                    audio.play().catch(() => {});
+                }
+            },
+            
+            formatearFechaCorta(f) { return f ? new Date(f).toLocaleDateString('es-ES', {weekday:'short', day:'numeric', month:'short'}) : ''; },
+            formatearSoloDia(f) { return f ? new Date(f).toLocaleDateString('es-ES', {day:'numeric', month:'short'}) : ''; },
+            obtenerNombreDia(f) { return f ? new Date(f).toLocaleDateString('es-ES', {weekday:'short'}) : ''; },
+            obtenerNumeroDia(f) { return f ? new Date(f).getDate() : ''; },
+            formatearFechaHora(ts) { 
+                if(!ts) return '';
+                if(typeof ts === 'string') return new Date(ts).toLocaleString('es-ES', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
+                const d = ts?.toDate ? ts.toDate() : new Date(); return d.toLocaleString('es-ES', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'}); 
+            },
+            
+            getPlazasRestantes(ev) { if(ev.sin_limite || ev.evento_plazas_por_determinar) return 999; const ocupadas = this.inscripciones.filter(i => i.evento_id === ev.id && !i.es_espera).reduce((sum, i) => sum + (i.total_personas||1), 0); return Math.max(0, ev.plazas_max - ocupadas); },
+            getColorAforo(ev) { const p = this.getPlazasRestantes(ev) / ev.plazas_max; return p > 0.5 ? 'var(--success)' : p > 0.2 ? 'var(--warning)' : 'var(--danger)'; },
+            
+            estaAbierto(ev) { if(!ev.inscripcion_inicio) return true; return new Date() >= new Date(ev.inscripcion_inicio); },
+            estaCerrado(ev) { if(!ev.inscripcion_fin) return false; return new Date() > new Date(ev.inscripcion_fin); },
+            
+            abrirInscripcion(ev) {
+                window.history.pushState({ modal: true }, '');
+                this.evSelec = ev;
+                this.form = { representante: this.perfilNombre, telefono: '', email: this.perfilEmail, observaciones: '', resp_1: '', resp_2: '', num_personas: 1, num_socios: 0, num_no_socios: 0, num_menores: 0 };
+                if (ev.solo_individual) { this.form.num_personas = 1; this.form.num_socios = 1; }
+                this.modalVisible = true;
+            },
+            abrirDesdePrograma(id) { const e = this.eventos.find(x => x.id === id); if(e) this.abrirInscripcion(e); },
+            
+            async enviarInscripcion() {
+                if(!this.form.representante) return Swal.fire('Falta Nombre', 'Dinos quién reserva', 'warning');
+                if((this.evSelec.req_tel==='obligatorio') && !this.form.telefono) return Swal.fire('Atención', 'El teléfono es obligatorio', 'warning');
+                if((this.evSelec.req_email==='obligatorio') && !this.form.email) return Swal.fire('Atención', 'El email es obligatorio', 'warning');
+                if(this.totalPersonasCalc < 1) return Swal.fire('Atención', 'Debes apuntar al menos a 1 persona', 'warning');
+
+                this.enviandoInscripcion = true;
+                const esEspera = (!this.evSelec.evento_plazas_por_determinar && this.getPlazasRestantes(this.evSelec) <= 0 && !this.evSelec.sin_limite);
+                
+                const payloadData = {
+                    evento_id: this.evSelec.id, representante: this.form.representante, telefono: this.form.telefono, email: this.form.email, observaciones: this.form.observaciones, resp_1: this.form.resp_1, resp_2: this.form.resp_2, total_personas: this.totalPersonasCalc, precio_final: this.precioTotalCalc, socios: this.evSelec.solo_individual ? (this.evSelec.tipo_tarifa==='diferenciada'?1:0) : this.form.num_socios, no_socios: this.evSelec.solo_individual ? 0 : this.form.num_no_socios, menores: this.evSelec.solo_individual ? 0 : this.form.num_menores, es_espera: esEspera, fecha_registro: new Date().toISOString()
+                };
+
+                try {
+                    const ocupadas_previas = this.inscripciones.filter(i => i.evento_id === this.evSelec.id).reduce((sum, i) => sum + (parseInt(i.total_personas)||1), 0);
+                    const total_acumulado = ocupadas_previas + this.totalPersonasCalc;
+
+                    await addDoc(collection(db, "inscripciones"), payloadData);
+                    this.retroceder(); 
+                    Swal.fire('¡Apuntado!', this.evSelec.evento_plazas_por_determinar ? 'Pre-inscripción completada. El aforo está por determinar.' : (esEspera ? 'Estás en lista de espera. Te avisaremos.' : 'Reserva confirmada. ¡Pásalo genial!'), 'success');
+
+                    fetch(URL_GOOGLE_SCRIPT, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'notificar_inscripcion', evento_titulo: this.evSelec.titulo, evento_sin_limite: this.evSelec.sin_limite, evento_plazas_por_determinar: this.evSelec.evento_plazas_por_determinar, total_acumulado: total_acumulado, inscripcion: payloadData }) }).catch(e => console.log("Aviso email de fondo..."));
+                } catch(e) { Swal.fire('Error', 'Fallo al guardar la inscripción. Comprueba tu conexión.', 'error'); }
+                this.enviandoInscripcion = false;
+            },
+            
+            verEncuestas() { window.history.pushState({ modal: true }, ''); this.subVista = 'encuestas'; },
+            verCancionero() { window.history.pushState({ modal: true }, ''); this.subVista = 'cancionero'; },
+            abrirEncuesta(enc) { 
+                if(localStorage.getItem('voto_' + enc.id)) return Swal.fire('Ya votaste', 'Solo se permite un voto por móvil.', 'info');
+                window.history.pushState({ modal: true }, ''); 
+                this.encSelec = enc; 
+                this.formPoll = {};
+                enc.preguntas.forEach(p => { if(p.tipo==='casillas') this.formPoll[p.id] = []; });
+                this.modalPollVisible = true; 
+            },
+            async enviarVoto() {
+                for(let p of this.encSelec.preguntas) {
+                    if(p.obligatorio && (!this.formPoll[p.id] || this.formPoll[p.id].length === 0)) return Swal.fire('Atención', 'Responde a todas las preguntas obligatorias (*)', 'warning');
+                }
+                this.enviandoVoto = true;
+                try {
+                    await addDoc(collection(db, "votos"), { encuesta_id: this.encSelec.id, respuestas: this.formPoll, fecha: serverTimestamp() });
+                    localStorage.setItem('voto_' + this.encSelec.id, 'true');
+                    this.retroceder();
+                    fetch(URL_GOOGLE_SCRIPT, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'alerta_robot_admin', tipo: 'voto', texto: `🗳️ <b>NUEVO VOTO REGISTRADO</b>\n\nAlguien ha participado en la votación: <b>${this.encSelec.titulo}</b>` }) }).catch(()=>{});
+                    Swal.fire('¡Gracias!', 'Tu voto ha sido registrado anónimamente.', 'success');
+                } catch(e) {}
+                this.enviandoVoto = false;
+            },
+            
+            async abrirBuzon() {
+                if(!this.config.buzon_activo) return Swal.fire('Buzón Cerrado', 'Temporalmente no se admiten sugerencias.', 'info');
+                const { value: texto } = await Swal.fire({ title: 'Buzón de Sugerencias', input: 'textarea', inputPlaceholder: 'Escribe tu idea para la peña...', showCancelButton: true, confirmButtonText: 'Enviar' });
+                if(texto) {
+                    await addDoc(collection(db, "sugerencias"), { texto, fecha: serverTimestamp() });
+                    fetch(URL_GOOGLE_SCRIPT, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'alerta_robot_admin', tipo: 'sugerencia', texto: `📬 <b>NUEVA SUGERENCIA EN EL BUZÓN</b>\n\n"${texto}"` }) }).catch(()=>{});
+                    Swal.fire('¡Enviado!', 'Gracias por participar.', 'success');
+                }
+            },
+            
+            async abrirPerfil() {
+                const { value: formValues } = await Swal.fire({
+                    title: '<i class="fas fa-user-circle" style="color:#3b82f6"></i> Mi Perfil',
+                    html: '<p style="font-size:0.95rem; color:#718096; margin-bottom: 20px;">Guarda tus datos para apuntarte más rápido a los eventos de la Peña.</p><input id="swal-input-nombre" class="swal2-input" placeholder="Tu Nombre y Apellidos" value="' + (this.perfilNombre || '') + '" style="width: 85%; margin-bottom: 10px; font-size: 1rem; border-radius: 8px;"><input id="swal-input-email" type="email" class="swal2-input" placeholder="Tu Email (Opcional)" value="' + (this.perfilEmail || '') + '" style="width: 85%; font-size: 1rem; border-radius: 8px;">',
+                    focusConfirm: false, showCancelButton: true, confirmButtonText: 'Guardar Datos', cancelButtonText: 'Cancelar', confirmButtonColor: '#3b82f6', cancelButtonColor: '#e2e8f0', customClass: { cancelButton: 'swal2-cancel-dark-text' },
+                    preConfirm: () => { return [ document.getElementById('swal-input-nombre').value, document.getElementById('swal-input-email').value ] }
+                });
+
+                if (formValues) {
+                    this.perfilNombre = formValues[0];
+                    this.perfilEmail = formValues[1];
+                    this.guardarPerfil(); 
+                }
+            },
+
+            guardarPerfil() { 
+                localStorage.setItem('perfil_nombre', this.perfilNombre); 
+                localStorage.setItem('perfil_email', this.perfilEmail); 
+                Swal.fire({ title: '¡Guardado!', text: 'Tus datos se usarán en tus inscripciones automáticamente.', icon: 'success', timer: 2500, showConfirmButton: false }); 
+            },
+            
+            ocultarAviso(id) {
+                this.avisosOcultos.push(id);
+                localStorage.setItem('avisos_ocultos', JSON.stringify(this.avisosOcultos));
+            },
+
+            async activarPush() {
+                try {
+                    const permission = await Notification.requestPermission();
+                    if (permission === 'granted') {
+                        const { getMessaging, getToken } = await import("https://www.gstatic.com/firebasejs/10.8.1/firebase-messaging.js");
+                        const messaging = getMessaging(appFb);
+                        Swal.fire({ title: 'Conectando...', text: 'Instalando motor de avisos...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                        
+                        let swRegistration = null;
+                        if ('serviceWorker' in navigator) {
+                            swRegistration = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+                            await navigator.serviceWorker.ready;
+                        }
+                        
+                        const token = await getToken(messaging, { vapidKey: 'BHq_DLoioic3KjPpLDZZ0NxWzBhZ5Pb9HQM1d57OZRqISGSTn-pqZGZVhjXjxbxHJ08E9SQAqrPhIsacuaJsr2Q', serviceWorkerRegistration: swRegistration });
+                        if (token) {
+                            const safeTokenId = token.replace(/\//g, '_').replace(/\?/g, '-');
+                            await setDoc(doc(db, "tokens", safeTokenId), { token: token, email: this.perfilNombre || 'Anonimo', fecha: serverTimestamp() });
+                            localStorage.setItem('push_enabled', 'true');
+                            this.notificacionesHabilitadas = true;
+                            Swal.fire('¡Conectado!', 'Ya recibirás los avisos.', 'success');
+                        } else { Swal.fire('Error', 'No se pudo obtener el token de Firebase.', 'error'); }
+                    } else {
+                        localStorage.removeItem('push_enabled'); this.notificacionesHabilitadas = false;
+                        Swal.fire('Permiso bloqueado', 'Toca el candado junto a la dirección web y permite las notificaciones.', 'warning');
+                    }
+                } catch (error) { Swal.fire('Error', 'Fallo de Firebase: ' + error.message, 'error'); }
+            },
+
+            async diagnosticarPush() {
+                let log = "=== DIAGNÓSTICO Y LIMPIEZA ===\n\n";
+                if ('serviceWorker' in navigator) {
+                    const regs = await navigator.serviceWorker.getRegistrations();
+                    log += `1. SW Detectados: ${regs.length}\n`;
+                    if(regs.length > 0) {
+                        log += `⚠️ EJECUTANDO LIMPIEZA PROFUNDA...\n`;
+                        for (let r of regs) { await r.unregister(); log += `   - Archivo zombie eliminado.\n`; }
+                        localStorage.removeItem('push_enabled'); this.notificacionesHabilitadas = false;
+                        log += `\n✅ LIMPIEZA COMPLETADA.\n\nPara arreglar las notificaciones:\n1. Cierra esta ventana.\n2. CIERRA LA APP por completo (quítala de segundo plano).\n3. Vuelve a entrar y pulsa 'Activar Avisos'.`;
+                        return Swal.fire({ title: '¡Móvil Limpiado!', html: `<pre style="text-align:left; font-size:0.75rem; background:#1e293b; color:#4ade80; padding:10px; border-radius:8px; overflow-x:auto; white-space:pre-wrap;">${log}</pre>`, icon: 'success', confirmButtonText: 'Entendido' });
+                    } else {
+                        log += `No hay atascos en el navegador.\nPulsa el botón de Activar Avisos.`;
+                        Swal.fire('Diagnóstico', log, 'info');
+                    }
+                }
+            },
+            
+            instalarPWA() { if(this.deferredPrompt) { this.deferredPrompt.prompt(); this.deferredPrompt.userChoice.then(() => { this.deferredPrompt = null; this.showInstallPrompt = false; }); } },
+
+            abrirAlbum(al) {
+                window.history.pushState({ modal: true }, ''); 
+                this.albumActivo = al; this.subVista = 'visor_fotos';
+                if(this.unsubFotos) this.unsubFotos();
+                this.unsubFotos = onSnapshot(query(collection(db, "photos"), where("albumId", "==", al.id), where("estado", "in", ["Publicada", "Publicado", "publicada"])), s => {
+                    this.fotos = s.docs.map(d => ({id:d.id, ...d.data()}));
+                });
+                window.scrollTo(0,0);
+            },
+            cerrarAlbum() { this.retroceder(); },
+            seededShuffle(array, seedStr) {
+                let seed = 0;
+                for (let i = 0; i < seedStr.length; i++) { seed = (seed << 5) - seed + seedStr.charCodeAt(i); seed |= 0; }
+                const pseudoRandom = () => { let x = Math.sin(seed++) * 10000; return x - Math.floor(x); };
+                const arr = [...array];
+                for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(pseudoRandom() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+                return arr;
+            },
+            
+            abrirModalSubidaFotos() {
+                window.history.pushState({ modal: true }, ''); 
+                this.formFotos = { albumId: this.albumActivo ? this.albumActivo.id : '', archivos: [], autor: this.perfilNombre, leyenda: '', email: this.perfilEmail };
+                this.modalUploadVisible = true;
+            },
+            alSeleccionarFotos(e) {
+                const files = Array.from(e.target.files);
+                if(files.length > 5) { Swal.fire('Límite excedido', 'Por favor, selecciona máximo 5 fotos de golpe.', 'warning'); e.target.value = ''; return; }
+                this.formFotos.archivos = files;
+            },
+            async comprimirImagen(file) {
+                return new Promise((resolve) => {
+                    const reader = new FileReader(); reader.readAsDataURL(file);
+                    reader.onload = event => {
+                        const img = new Image(); img.src = event.target.result;
+                        img.onload = () => {
+                            const canvas = document.createElement('canvas');
+                            const MAX = 1920; let w = img.width; let h = img.height;
+                            if (w > h) { if (w > MAX) { h *= MAX / w; w = MAX; } } else { if (h > MAX) { w *= MAX / h; h = MAX; } }
+                            canvas.width = w; canvas.height = h;
+                            const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+                            canvas.toBlob(blob => resolve(blob), 'image/jpeg', 0.8);
+                        }
+                    };
+                });
+            },
+            
+            async enviarFotosAlServidor() {
+                if(!this.formFotos.albumId) return Swal.fire('Atención', 'Debes seleccionar en qué álbum quieres guardarlas.', 'warning');
+                if(this.formFotos.archivos.length === 0) return Swal.fire('Atención', 'No has seleccionado ninguna foto.', 'warning');
+                if(!this.formFotos.autor) return Swal.fire('Atención', 'Dinos tu nombre o apodo para saber quién las manda.', 'warning');
+
+                this.subiendoFotos = true;
+                const albumSelec = this.albumes.find(a => a.id === this.formFotos.albumId);
+                const nombreAlbum = albumSelec ? (albumSelec.title || albumSelec.titulo) : 'Desconocido';
+
+                try {
+                    for (let i = 0; i < this.formFotos.archivos.length; i++) {
+                        const file = this.formFotos.archivos[i];
+                        const blobComprimido = await this.comprimirImagen(file);
+                        const fileName = `aportacion_${Date.now()}_${i}.jpg`;
+                        const fileRef = ref(storage, `aportaciones_socios/${this.formFotos.albumId}/${fileName}`);
+                        
+                        await uploadBytes(fileRef, blobComprimido);
+                        const publicUrl = await getDownloadURL(fileRef);
+
+                        await addDoc(collection(db, "photos"), {
+                            albumId: this.formFotos.albumId, url: publicUrl, leyenda: this.formFotos.leyenda || '', autor: this.formFotos.autor, email: this.formFotos.email, estado: "Pendiente", fecha: serverTimestamp()
+                        });
+                    }
+                    
+                    try { await updateDoc(doc(db, "stats", "storage"), { totalBytes: increment(this.formFotos.archivos.length * 250000) }); } catch(e) {}
+
+                    fetch(URL_GOOGLE_SCRIPT, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'notificar_fotos_usuario', socio: this.formFotos.autor, album_titulo: nombreAlbum, cantidad: this.formFotos.archivos.length }) }).catch(()=>{});
+
+                    this.retroceder();
+                    Swal.fire('¡Recibidas! 📸', 'Tus fotos han sido enviadas a la directiva. En cuanto las revisen, aparecerán publicadas en la Galería para que todo el mundo pueda verlas. ¡Mil gracias!', 'success');
+                } catch(e) { Swal.fire('Error del Servidor', 'Motivo: ' + e.message, 'error'); }
+                this.subiendoFotos = false;
+            },
+
+            expandirFoto(f) { 
+                window.history.pushState({ modal: true }, ''); 
+                this.fotoExpandida = f; this.zoomScale = 1; this.panX = 0; this.panY = 0; this.lastScale = 1; this.lastPanX = 0; this.lastPanY = 0; this.inputAporteVisible = false; this.textoAporte = '';
+                if (f.esVideo) { const a = document.getElementById('audio-galeria'); if (a) a.pause(); }
+            },
+            cerrarFoto() { this.retroceder(); },
+            fotoSiguiente() { if(this.tieneSiguiente) { this.fotoExpandida = this.fotosOrdenadasDiarias[this.indiceFotoActual + 1]; this.zoomScale = 1; this.panX = 0; this.panY = 0; } },
+            fotoAnterior() { if(this.tieneAnterior) { this.fotoExpandida = this.fotosOrdenadasDiarias[this.indiceFotoActual - 1]; this.zoomScale = 1; this.panX = 0; this.panY = 0; } },
+            
+            onTouchStart(e) {
+                if (e.touches[0].clientX < 35) { this.isEdgeSwipe = true; return; }
+                this.isEdgeSwipe = false;
+
+                if (e.touches.length === 2) {
+                    this.initialDistance = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+                    this.pinchStartX = (e.touches[0].clientX + e.touches[1].clientX) / 2; this.pinchStartY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                    this.lastPanX = this.panX; this.lastPanY = this.panY;
+                } else if (e.touches.length === 1) {
+                    this.touchStartX = e.touches[0].clientX; this.touchStartY = e.touches[0].clientY;
+                    this.panStartX = this.panX; this.panStartY = this.panY;
+                }
+            },
+            onTouchMove(e) {
+                if (this.isEdgeSwipe) return; 
+                if (!this.fotoExpandida || this.fotoExpandida.esVideo) return; 
+                
+                if (e.touches.length === 2 && this.initialDistance) {
+                    e.preventDefault();
+                    const currentDistance = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+                    let newScale = this.lastScale * (currentDistance / this.initialDistance);
+                    newScale = Math.min(Math.max(1, newScale), 5); 
+                    const currentPinchX = (e.touches[0].clientX + e.touches[1].clientX) / 2; const currentPinchY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                    const dx = currentPinchX - this.pinchStartX; const dy = currentPinchY - this.pinchStartY; const zoomRatio = newScale / this.lastScale;
+                    this.panX = this.lastPanX + dx - ((this.pinchStartX - window.innerWidth / 2) * (zoomRatio - 1));
+                    this.panY = this.lastPanY + dy - ((this.pinchStartY - window.innerHeight / 2) * (zoomRatio - 1));
+                    this.zoomScale = newScale;
+                } else if (e.touches.length === 1 && this.zoomScale > 1) {
+                    e.preventDefault(); this.panX = this.panStartX + (e.touches[0].clientX - this.touchStartX); this.panY = this.panStartY + (e.touches[0].clientY - this.touchStartY);
+                } else if (e.touches.length === 1 && this.zoomScale === 1) {
+                    const deltaX = e.touches[0].clientX - this.touchStartX; const deltaY = e.touches[0].clientY - this.touchStartY;
+                    if(Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10) { e.preventDefault(); this.panX = deltaX; }
+                }
+            },
+            onTouchEnd(e) {
+                if (this.isEdgeSwipe) return;
+                if (this.zoomScale > 1) { this.lastScale = this.zoomScale; this.lastPanX = this.panX; this.lastPanY = this.panY; } 
+                else {
+                    if (this.panX < -60 && this.tieneSiguiente) { this.fotoSiguiente(); } 
+                    else if (this.panX > 60 && this.tieneAnterior) { this.fotoAnterior(); } 
+                    else { this.panX = 0; }
+                    this.lastScale = 1; this.lastPanX = 0; this.lastPanY = 0;
+                }
+            },
+            
+            async descargarFoto(foto) {
+                try {
+                    Swal.fire({ title: 'Descargando foto...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                    const response = await fetch(foto.url); const blob = await response.blob(); const localUrl = window.URL.createObjectURL(blob);
+                    const link = document.createElement('a'); link.style.display = 'none'; link.href = localUrl; link.download = 'Trinkilin_Historico_' + foto.id + '.jpg';
+                    document.body.appendChild(link); link.click(); window.URL.revokeObjectURL(localUrl); Swal.close();
+                } catch(e) { window.open(foto.url, '_blank'); Swal.close(); }
+            },
+
+            abrirChatAporte() { this.inputAporteVisible = true; this.$nextTick(() => { document.getElementById('chat-input').focus(); }); },
+
+            async enviarAporteChat(f) {
+                if(!this.textoAporte.trim()) return; this.enviandoAporte = true;
+                try {
+                    await addDoc(collection(db, "gallery_contributions"), { photoId: f.id, fotoUrl: f.url, leyendaActual: f.leyenda || '', textoPropuesto: this.textoAporte, status: 'pending', fecha: serverTimestamp() });
+                    this.inputAporteVisible = false; this.textoAporte = '';
+                    fetch(URL_GOOGLE_SCRIPT, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'alerta_robot_admin', tipo: 'pista', texto: `💡 <b>NUEVA PISTA DE FOTO</b>\n\n<b>Socio:</b> ${this.perfilNombre || 'Alguien'}\n<b>Propone añadir:</b> "${this.textoAporte}"\n🖼️ <b>Foto:</b> ${f.url}\n\n👉 <b>Corregir rápido:</b> https://admin-trinkilin.pages.dev/?editFoto=${f.id}` }) }).catch(()=>{});
+                    Swal.fire({toast:true, position:'top-end', icon:'success', title:'¡Aporte enviado!', showConfirmButton:false, timer:2000});
+                } catch(e) { Swal.fire('Error', 'Fallo de conexión al enviar el mensaje.', 'error'); }
+                this.enviandoAporte = false;
+            },
+
+            async solicitarRetirada(f) {
+                const { value: formValues } = await Swal.fire({
+                    title: '<i class="fas fa-flag" style="color:#e53e3e"></i> Solicitar Retirada',
+                    html: `<p style="font-size:0.9rem; color:#718096; margin-bottom:15px; line-height:1.4;">Si sales en esta foto o eres el tutor y quieres que la ocultemos por privacidad, indícanos tu nombre y la retiraremos enseguida.</p><input id="swal-ret-nombre" class="swal2-input" placeholder="Tu Nombre y Apellidos" value="${this.perfilNombre || ''}" style="width:85%; font-size:1rem; border-radius:8px;"><input id="swal-ret-motivo" class="swal2-input" placeholder="Motivo (Ej: No quiero salir, soy el padre...)" style="width:85%; font-size:1rem; border-radius:8px;">`,
+                    focusConfirm: false, showCancelButton: true, confirmButtonText: 'Enviar Petición', cancelButtonText: 'Cancelar', confirmButtonColor: '#e53e3e',
+                    preConfirm: () => { return [ document.getElementById('swal-ret-nombre').value, document.getElementById('swal-ret-motivo').value ] }
+                });
+
+                if (formValues && formValues[0]) {
+                    const nombre = formValues[0]; const motivo = formValues[1] || 'Sin especificar';
+                    Swal.fire({ title: 'Enviando petición...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                    try {
+                        const payloadAlerta = { action: 'alerta_robot_admin', tipo: 'privacidad', texto: `🚩 <b>SOLICITUD DE RETIRADA DE FOTO</b>\n\n👤 <b>Solicitante:</b> ${nombre}\n📝 <b>Motivo:</b> ${motivo}\n🖼️ <b>Foto:</b> ${f.url}\n📂 <b>Álbum:</b> ${this.albumActivo ? (this.albumActivo.title || this.albumActivo.titulo) : 'Desconocido'}\n\n👉 <b>Gestionar foto:</b> https://admin-trinkilin.pages.dev/?editFoto=${f.id}` };
+                        await fetch(URL_GOOGLE_SCRIPT, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payloadAlerta) });
+                        Swal.fire('Petición Enviada', 'Hemos recibido tu solicitud. La directiva revisará la foto y la ocultará en breve.', 'success'); this.retroceder();
+                    } catch (e) { Swal.fire('Error', 'No se pudo enviar por fallo de conexión. Inténtalo de nuevo.', 'error'); }
+                } else if (formValues && !formValues[0]) { Swal.fire('Nombre Requerido', 'Indícanos tu nombre para procesar la petición.', 'warning'); }
+            },
+
+            haDadoLike(fotoId) { const likesLocales = JSON.parse(localStorage.getItem('mis_likes')) || []; return likesLocales.includes(fotoId); },
+
+            async darLike(foto) {
+                if (!this.perfilNombre) {
+                    const { value: nombre } = await Swal.fire({ title: '¿Quién eres?', text: 'Para dar "Me gusta" a las fotos, primero dinos tu nombre o apodo.', input: 'text', inputPlaceholder: 'Tu Nombre y Apellidos', showCancelButton: true, confirmButtonText: 'Guardar y dar Like', cancelButtonText: 'Cancelar' });
+                    if (nombre) { this.perfilNombre = nombre; localStorage.setItem('perfil_nombre', nombre); } else { return; }
+                }
+                let likesLocales = JSON.parse(localStorage.getItem('mis_likes')) || [];
+                if (likesLocales.includes(foto.id)) { Swal.fire({toast:true, position:'top-end', icon:'info', title:'Ya te gusta esta foto ❤️', showConfirmButton:false, timer:2000}); return; }
+
+                foto.likes = (foto.likes || 0) + 1; likesLocales.push(foto.id); localStorage.setItem('mis_likes', JSON.stringify(likesLocales));
+
+                try {
+                    await updateDoc(doc(db, "photos", foto.id), { likes: increment(1) });
+                    const payloadAlerta = { action: 'alerta_robot_admin', tipo: 'like', texto: `❤️ <b>NUEVO LIKE</b>\n\nA <b>${this.perfilNombre}</b> le ha encantado una foto.\n📂 <b>Álbum:</b> ${this.albumActivo ? (this.albumActivo.title || this.albumActivo.titulo) : 'Desconocido'}\n🖼️ <b>Foto:</b> ${foto.url}` };
+                    fetch(URL_GOOGLE_SCRIPT, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payloadAlerta) });
+                } catch (e) { console.error("Error guardando like:", e); }
+            }
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Socios: Galería Trinkilin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Estilo sutil de glassmorphism para cabecera */
+        .glass-header {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body class="bg-[#f7fafc] font-sans text-gray-800 antialiased pb-20">
+
+    <header class="glass-header fixed top-0 w-full z-10 border-b border-gray-200 shadow-sm px-4 py-3 flex items-center">
+        <button id="btnBack" class="hidden text-blue-600 mr-3 text-lg focus:outline-none">
+            <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <h1 id="headerTitle" class="text-xl font-bold text-[#2b6cb0]">📸 Galería</h1>
+    </header>
+
+    <main class="pt-16 px-4 max-w-lg mx-auto">
+
+        <div id="viewSeasons" class="space-y-4 mt-4">
+            <div class="text-center py-8 text-gray-500" id="loadingSeasons">
+                <i class="fa-solid fa-spinner fa-spin text-2xl mb-2 text-blue-500"></i>
+                <p>Cargando archivo histórico...</p>
+            </div>
+            <div id="seasonsList" class="grid gap-4"></div>
+        </div>
+
+        <div id="viewAlbums" class="hidden space-y-4 mt-4">
+            <div id="albumsList" class="grid gap-4"></div>
+            <div id="emptyAlbums" class="hidden text-center py-8 text-gray-500">
+                <i class="fa-regular fa-folder-open text-4xl mb-3 text-gray-300"></i>
+                <p>Aún no hay álbumes en esta temporada.</p>
+            </div>
+        </div>
+
+        <div id="viewPhotos" class="hidden mt-4">
+            <div id="albumInfo" class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-4">
+                <p id="albumDescText" class="text-sm text-gray-600 italic mb-2"></p>
+                <div id="albumBadges" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <button id="btnSimulateUpload" class="w-full bg-[#2b6cb0] text-white font-bold py-3 rounded-xl shadow-md mb-6 flex justify-center items-center">
+                <i class="fa-solid fa-cloud-arrow-up mr-2"></i> Subir Fotos Aquí
+            </button>
+
+            <div id="photosGrid" class="grid grid-cols-3 gap-1 md:gap-2"></div>
+            
+            <div id="emptyPhotos" class="hidden text-center py-10 text-gray-500">
+                <i class="fa-regular fa-image text-4xl mb-3 text-gray-300"></i>
+                <p>Sé el primero en subir una foto 📸</p>
+            </div>
+        </div>
+
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getFirestore, collection, query, where, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDuGWit1i591NvFsTUt6dNLWbqPdWVZcWY",
+            authDomain: "trinkilin-c20a3.firebaseapp.com",
+            projectId: "trinkilin-c20a3",
+            storageBucket: "trinkilin-c20a3.firebasestorage.app",
+            messagingSenderId: "278916763987",
+            appId: "1:278916763987:web:71118165755039631a51a6",
+            measurementId: "G-YYM1QGP5DC"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Control de Vistas y Navegación
+        const views = {
+            seasons: document.getElementById('viewSeasons'),
+            albums: document.getElementById('viewAlbums'),
+            photos: document.getElementById('viewPhotos')
+        };
+        const btnBack = document.getElementById('btnBack');
+        const headerTitle = document.getElementById('headerTitle');
+        
+        let currentSeasonId = null;
+        let currentAlbumId = null;
+        let unsubscribeAlbums = null;
+        let unsubscribePhotos = null;
+
+        function showView(viewName, title, showBack = true) {
+            Object.values(views).forEach(v => v.classList.add('hidden'));
+            views[viewName].classList.remove('hidden');
+            headerTitle.innerText = title;
+            if(showBack) btnBack.classList.remove('hidden');
+            else btnBack.classList.add('hidden');
+        }
+
+        // --- 1. CARGAR TEMPORADAS ---
+        const qSeasons = query(collection(db, "gallery_seasons"), orderBy("createdAt", "desc"));
+        onSnapshot(qSeasons, (snapshot) => {
+            document.getElementById('loadingSeasons').classList.add('hidden');
+            const list = document.getElementById('seasonsList');
+            list.innerHTML = '';
+            
+            snapshot.forEach((doc) => {
+                const data = doc.data();
+                const card = document.createElement('div');
+                card.className = "bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex justify-between items-center cursor-pointer active:scale-95 transition-transform";
+                card.innerHTML = `
+                    <div class="flex items-center">
+                        <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-[#2b6cb0] mr-4">
+                            <i class="fa-solid fa-calendar-days text-xl"></i>
+                        </div>
+                        <h2 class="text-lg font-bold text-gray-800">${data.title}</h2>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-gray-300"></i>
+                `;
+                card.onclick = () => openSeason(doc.id, data.title);
+                list.appendChild(card);
+            });
+        });
+
+        // --- 2. ABRIR TEMPORADA (CARGAR ÁLBUMES) ---
+        function openSeason(seasonId, seasonTitle) {
+            currentSeasonId = seasonId;
+            showView('albums', seasonTitle, true);
+            
+            if(unsubscribeAlbums) unsubscribeAlbums(); // Limpiar escucha anterior
+
+            const qAlbums = query(collection(db, "gallery_albums"), where("seasonId", "==", seasonId));
+            unsubscribeAlbums = onSnapshot(qAlbums, (snapshot) => {
+                const list = document.getElementById('albumsList');
+                const emptyMsg = document.getElementById('emptyAlbums');
+                list.innerHTML = '';
+                
+                if(snapshot.empty) {
+                    emptyMsg.classList.remove('hidden');
+                } else {
+                    emptyMsg.classList.add('hidden');
+                    // Ordenar en cliente (poner "Del Pueblo" primero)
+                    let albums = [];
+                    snapshot.forEach(doc => albums.push({id: doc.id, ...doc.data()}));
+                    albums.sort((a, b) => (a.title === "Del Pueblo" ? -1 : (b.title === "Del Pueblo" ? 1 : 0)));
+
+                    albums.forEach((album) => {
+                        let icons = '';
+                        if(album.isBlind) icons += `<span class="bg-purple-100 text-purple-700 text-xs px-2 py-1 rounded-full"><i class="fa-solid fa-eye-slash mr-1"></i>Ciego</span>`;
+                        if(album.isHighRes) icons += `<span class="bg-yellow-100 text-yellow-700 text-xs px-2 py-1 rounded-full"><i class="fa-solid fa-star mr-1"></i>Alta Res.</span>`;
+                        if(album.uploadsSuspended) icons += `<span class="bg-red-100 text-red-700 text-xs px-2 py-1 rounded-full"><i class="fa-solid fa-lock mr-1"></i>Cerrado</span>`;
+
+                        const card = document.createElement('div');
+                        card.className = "bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden cursor-pointer active:scale-95 transition-transform";
+                        
+                        // Si es "Del Pueblo", darle un toque visual distinto
+                        const iconType = album.title === "Del Pueblo" ? "fa-house-user text-[#2b6cb0]" : "fa-images text-gray-500";
+                        const bgType = album.title === "Del Pueblo" ? "bg-blue-50" : "bg-gray-50";
+
+                        card.innerHTML = `
+                            <div class="${bgType} px-4 py-3 flex items-center justify-between border-b border-gray-100">
+                                <h3 class="font-bold text-gray-800 flex items-center">
+                                    <i class="fa-solid ${iconType} mr-2"></i> ${album.title}
+                                </h3>
+                            </div>
+                            <div class="p-4">
+                                <p class="text-sm text-gray-500 line-clamp-2">${album.description || 'Sin descripción'}</p>
+                                <div class="mt-3 flex gap-2">${icons}</div>
+                            </div>
+                        `;
+                        card.onclick = () => openAlbum(album.id, album);
+                        list.appendChild(card);
+                    });
+                }
+            });
+
+            btnBack.onclick = () => {
+                showView('seasons', '📸 Galería', false);
+                currentSeasonId = null;
+            };
+        }
+
+        // --- 3. ABRIR ÁLBUM (CARGAR FOTOS) ---
+        function openAlbum(albumId, albumData) {
+            currentAlbumId = albumId;
+            showView('photos', albumData.title, true);
+            
+            // Pintar info del álbum
+            document.getElementById('albumDescText').innerText = albumData.description || '';
+            const badgesContainer = document.getElementById('albumBadges');
+            badgesContainer.innerHTML = '';
+            
+            if(albumData.isBlind) badgesContainer.innerHTML += `<span class="bg-purple-100 text-purple-700 text-xs font-bold px-2 py-1 rounded"><i class="fa-solid fa-eye-slash mr-1"></i>Álbum Privado: Solo la directiva verá tus fotos.</span>`;
+            if(albumData.isHighRes) badgesContainer.innerHTML += `<span class="bg-yellow-100 text-yellow-700 text-xs font-bold px-2 py-1 rounded"><i class="fa-solid fa-print mr-1"></i>Modo Imprenta: Se subirán sin comprimir.</span>`;
+            
+            // Lógica de botón de subida si está suspendido
+            const btnUpload = document.getElementById('btnSimulateUpload');
+            if(albumData.uploadsSuspended) {
+                btnUpload.disabled = true;
+                btnUpload.className = "w-full bg-gray-300 text-gray-500 font-bold py-3 rounded-xl mb-6 flex justify-center items-center cursor-not-allowed";
+                btnUpload.innerHTML = `<i class="fa-solid fa-lock mr-2"></i> Subidas Cerradas`;
+            } else {
+                btnUpload.disabled = false;
+                btnUpload.className = "w-full bg-[#2b6cb0] hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-md mb-6 flex justify-center items-center transition";
+                btnUpload.innerHTML = `<i class="fa-solid fa-cloud-arrow-up mr-2"></i> Subir Fotos Aquí`;
+                
+                btnUpload.onclick = () => {
+                    alert("En la app final, esto abrirá la cámara o la galería de tu móvil para usar el motor de compresión que probamos en el Laboratorio 1.");
+                };
+            }
+
+            if(unsubscribePhotos) unsubscribePhotos();
+
+            // Cargar fotos reales de Firestore
+            const qPhotos = query(collection(db, "photos"), where("albumId", "==", albumId), orderBy("createdAt", "desc"));
+            unsubscribePhotos = onSnapshot(qPhotos, (snapshot) => {
+                const grid = document.getElementById('photosGrid');
+                const emptyMsg = document.getElementById('emptyPhotos');
+                grid.innerHTML = '';
+                
+                if(snapshot.empty) {
+                    emptyMsg.classList.remove('hidden');
+                } else {
+                    emptyMsg.classList.add('hidden');
+                    snapshot.forEach(doc => {
+                        const photoData = doc.data();
+                        
+                        // Si es álbum ciego, simulamos que el socio no ve nada (aunque en la app final lo blindaremos por reglas de Firebase)
+                        if(albumData.isBlind) return;
+
+                        const imgContainer = document.createElement('div');
+                        imgContainer.className = "aspect-square bg-gray-200 overflow-hidden cursor-pointer";
+                        imgContainer.innerHTML = `<img src="${photoData.thumbnailUrl || photoData.url}" class="w-full h-full object-cover hover:scale-110 transition-transform duration-300" loading="lazy">`;
+                        
+                        // Simulación de abrir foto en grande
+                        imgContainer.onclick = () => window.open(photoData.url, '_blank');
+                        
+                        grid.appendChild(imgContainer);
+                    });
+                    
+                    if(albumData.isBlind && !snapshot.empty) {
+                        emptyMsg.classList.remove('hidden');
+                        emptyMsg.innerHTML = `<i class="fa-solid fa-eye-slash text-4xl mb-3 text-purple-300"></i><p>Has subido fotos, pero están ocultas.</p>`;
+                    }
+                }
+            });
+
+            btnBack.onclick = () => {
+                openSeason(albumData.seasonId, headerTitle.innerText); // Faltaría guardar el titulo de temporada, hacemos trampa redirigiendo
+                // Recargar temporada
+                const qSeasons = query(collection(db, "gallery_seasons")); // Truco rápido para obtener el título
+                showView('seasons', '📸 Galería', false); // Fallback temporal para la navegación del lab
+            };
+        }
+
+    </script>
+</body>
+</html>
