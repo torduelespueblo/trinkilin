@@ -1262,7 +1262,12 @@
             adminSubTab: 'galeria',
             adminEventosForm: { titulo: '', tipo_evento: '', fecha: '', hora: '', descripcion: '', tipo_tarifa: 'gratis', precio_general: 0, precio_socio: 0, precio_no_socio: 0, plazas_max: 50, sin_limite: false, requiere_inscripcion: true, activo: true },
             adminEditarEventoId: null,
-            adminAvisoForm: { titulo: '', body: '', url_accion: '' }
+            adminAvisoForm: { titulo: '', body: '', url_accion: '' },
+            socios: [],
+            adminTopTab: 'app',
+            modalInscritosVisible: false,
+            inscritosEventoSelec: [],
+            tituloEventoSelec: ''
         }},
         computed: {
             pestanasVisibles() {
@@ -1631,6 +1636,115 @@
                     Swal.fire('Error', e.message, 'error');
                 }
             },
+            verInscritos(ev) {
+                this.tituloEventoSelec = ev.titulo;
+                this.inscritosEventoSelec = this.inscripciones.filter(i => i.evento_id === ev.id);
+                this.modalInscritosVisible = true;
+            },
+            async toggleActivoEvento(ev) {
+                try {
+                    const nuevoEstado = ev.activo === false ? true : false;
+                    await updateDoc(doc(db, "eventos", ev.id), { activo: nuevoEstado });
+                    Swal.fire({ toast: true, position: 'top', icon: 'success', title: nuevoEstado ? 'Evento visible' : 'Evento oculto', showConfirmButton: false, timer: 2000 });
+                } catch(e) {
+                    Swal.fire('Error', e.message, 'error');
+                }
+            },
+            async adminCrearActoPrograma() {
+                const { value: formValues } = await Swal.fire({
+                    title: 'Nuevo Acto (San Roque)',
+                    html:
+                        '<input id="swal-titulo" class="swal2-input" placeholder="Título del acto">' +
+                        '<input id="swal-hora" class="swal2-input" placeholder="Hora (ej: 12:00h)">' +
+                        '<input id="swal-fecha" type="date" class="swal2-input">' +
+                        '<textarea id="swal-desc" class="swal2-textarea" placeholder="Descripción"></textarea>',
+                    focusConfirm: false,
+                    showCancelButton: true,
+                    preConfirm: () => {
+                        return {
+                            titulo: document.getElementById('swal-titulo').value,
+                            hora: document.getElementById('swal-hora').value,
+                            fecha: document.getElementById('swal-fecha').value,
+                            descripcion: document.getElementById('swal-desc').value
+                        }
+                    }
+                });
+                if (formValues && formValues.titulo) {
+                    await addDoc(collection(db, "programa"), formValues);
+                    Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'Acto añadido', showConfirmButton: false, timer: 3000 });
+                }
+            },
+            async adminBorrarActoPrograma(id) {
+                const res = await Swal.fire({ title: '¿Borrar acto?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí' });
+                if(res.isConfirmed) await deleteDoc(doc(db, "programa", id));
+            },
+            async adminCrearCancion() {
+                const { value: formValues } = await Swal.fire({
+                    title: 'Nueva Letra (Las Marzas)',
+                    html:
+                        '<input id="swal-titulo" class="swal2-input" placeholder="Título de la canción">' +
+                        '<textarea id="swal-letra" class="swal2-textarea" placeholder="Letra de la canción"></textarea>',
+                    focusConfirm: false,
+                    showCancelButton: true,
+                    preConfirm: () => {
+                        return {
+                            titulo: document.getElementById('swal-titulo').value,
+                            letra: document.getElementById('swal-letra').value
+                        }
+                    }
+                });
+                if (formValues && formValues.titulo) {
+                    await addDoc(collection(db, "cancionero"), formValues);
+                    Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'Canción añadida', showConfirmButton: false, timer: 3000 });
+                }
+            },
+            async adminBorrarCancion(id) {
+                const res = await Swal.fire({ title: '¿Borrar canción?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí' });
+                if(res.isConfirmed) await deleteDoc(doc(db, "cancionero", id));
+            },
+            async adminAnadirSocio() {
+                const { value: formValues } = await Swal.fire({
+                    title: 'Añadir Socio',
+                    html:
+                        '<input id="swal-nombre" class="swal2-input" placeholder="Nombre y Apellidos">' +
+                        '<input id="swal-email" class="swal2-input" placeholder="Email">' +
+                        '<input id="swal-tel" class="swal2-input" placeholder="Teléfono">',
+                    focusConfirm: false,
+                    showCancelButton: true,
+                    preConfirm: () => {
+                        return {
+                            nombre: document.getElementById('swal-nombre').value,
+                            email: document.getElementById('swal-email').value,
+                            telefono: document.getElementById('swal-tel').value,
+                            es_socio: true
+                        }
+                    }
+                });
+                if (formValues && formValues.email) {
+                    await addDoc(collection(db, "socios"), formValues);
+                    Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'Socio añadido', showConfirmButton: false, timer: 3000 });
+                }
+            },
+            async adminBorrarSocio(id) {
+                const res = await Swal.fire({ title: '¿Dar de baja al socio?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí' });
+                if(res.isConfirmed) await deleteDoc(doc(db, "socios", id));
+            },
+            async adminCrearEncuesta() {
+                const { value: titulo } = await Swal.fire({ title: 'Nueva Votación', input: 'text', inputLabel: 'Título de la encuesta', showCancelButton: true });
+                if (titulo) {
+                    await addDoc(collection(db, "encuestas"), {
+                        titulo: titulo,
+                        descripcion: '',
+                        activa: true,
+                        preguntas: [{ id: 'q1', tipo: 'opciones', texto: 'Pregunta 1', opciones: ['Sí', 'No'] }]
+                    });
+                    Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'Votación creada', showConfirmButton: false, timer: 3000 });
+                }
+            },
+            async adminBorrarEncuesta(id) {
+                const res = await Swal.fire({ title: '¿Borrar votación?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí' });
+                if(res.isConfirmed) await deleteDoc(doc(db, "encuestas", id));
+            },
             abrirEnlaceWeb(url) {
                 if (url) window.open(url, '_blank');
             },
@@ -1685,6 +1799,7 @@
                 });
                 
                 onSnapshot(collection(db, "encuestas"), s => { this.encuestas = s.docs.map(d => ({id:d.id, ...d.data()})); });
+                onSnapshot(collection(db, "socios"), s => { this.socios = s.docs.map(d => ({id:d.id, ...d.data()})); });
                 onSnapshot(collection(db, "cancionero"), s => { this.cancionero = s.docs.map(d => ({id:d.id, ...d.data()})); });
                 onSnapshot(query(collection(db, "avisos"), orderBy("fecha", "desc")), s => { 
                     this.avisos = s.docs.map(d => ({id:d.id, ...d.data()})); 
